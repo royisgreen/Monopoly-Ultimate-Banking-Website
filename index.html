@@ -207,4 +207,330 @@
       { id: "med", name: "Mediterranean Ave", color: "#8b4513", price: 60, rents: [10, 20, 40, 80, 160] },
       { id: "baltic", name: "Baltic Ave", color: "#8b4513", price: 60, rents: [15, 30, 60, 120, 240] },
       { id: "oriental", name: "Oriental Ave", color: "#38bdf8", price: 100, rents: [20, 40, 80, 160, 320] },
-      { id: "vermont", name: "Vermont Ave", color: "#38bdf8", price: 100, rents: [25, 50, 100, 200,
+      { id: "vermont", name: "Vermont Ave", color: "#38bdf8", price: 100, rents: [25, 50, 100, 200, 400] },
+      { id: "connecticut", name: "Connecticut Ave", color: "#38bdf8", price: 120, rents: [30, 60, 120, 240, 480] },
+      { id: "stcharles", name: "St. Charles Pl", color: "#ec4899", price: 140, rents: [40, 80, 160, 320, 640] },
+      { id: "states", name: "States Ave", color: "#ec4899", price: 140, rents: [40, 80, 160, 320, 640] },
+      { id: "virginia", name: "Virginia Ave", color: "#ec4899", price: 160, rents: [50, 100, 200, 400, 800] },
+      { id: "stjames", name: "St. James Pl", color: "#f97316", price: 180, rents: [60, 120, 240, 480, 960] },
+      { id: "tennessee", name: "Tennessee Ave", color: "#f97316", price: 180, rents: [60, 120, 240, 480, 960] },
+      { id: "newyork", name: "New York Ave", color: "#f97316", price: 200, rents: [70, 140, 280, 560, 1120] },
+      { id: "kentucky", name: "Kentucky Ave", color: "#ef4444", price: 220, rents: [80, 160, 320, 640, 1280] },
+      { id: "indiana", name: "Indiana Ave", color: "#ef4444", price: 220, rents: [80, 160, 320, 640, 1280] },
+      { id: "illinois", name: "Illinois Ave", color: "#ef4444", price: 240, rents: [90, 180, 360, 720, 1440] },
+      { id: "atlantic", name: "Atlantic Ave", color: "#eab308", price: 260, rents: [100, 200, 400, 800, 1600] },
+      { id: "ventnor", name: "Ventnor Ave", color: "#eab308", price: 260, rents: [100, 200, 400, 800, 1600] },
+      { id: "marvin", name: "Marvin Gardens", color: "#eab308", price: 280, rents: [110, 220, 440, 880, 1760] },
+      { id: "pacific", name: "Pacific Ave", color: "#22c55e", price: 300, rents: [120, 240, 480, 960, 1920] },
+      { id: "ncarolina", name: "N. Carolina Ave", color: "#22c55e", price: 300, rents: [120, 240, 480, 960, 1920] },
+      { id: "penn", name: "Pennsylvania Ave", color: "#22c55e", price: 320, rents: [150, 300, 600, 1200, 2400] },
+      { id: "park", name: "Park Place", color: "#3b82f6", price: 350, rents: [175, 350, 700, 1400, 2800] },
+      { id: "boardwalk", name: "Boardwalk", color: "#3b82f6", price: 400, rents: [200, 400, 800, 1600, 3200] }
+    ];
+
+    const EVENTS = [
+      { id: "boom", label: "Market Boom (+$200)", type: "cash", delta: 200 },
+      { id: "tax", label: "Neighborhood Tax (-$150)", type: "cash", delta: -150 },
+      { id: "jail", label: "Go to Jail", type: "jail" },
+      { id: "bail", label: "Bail Out / Locator Fee (-$100)", type: "cash", delta: -100 },
+      { id: "rentUp", label: "All Owned Rents +1 Level", type: "rent", delta: 1 },
+      { id: "rentDown", label: "All Owned Rents -1 Level", type: "rent", delta: -1 }
+    ];
+
+    let state = loadState();
+    let stream = null;
+    let prevFrame = null;
+    let motionTimer = null;
+    let auction = { active: false, bid: 0, bidder: null };
+
+    function defaultState() {
+      return {
+        activePlayer: 0,
+        players: [
+          { name: "Player 1 (Token 1)", balance: START_BALANCE, inJail: false },
+          { name: "Player 2 (Token 2)", balance: START_BALANCE, inJail: false },
+          { name: "Player 3 (Token 3)", balance: START_BALANCE, inJail: false },
+          { name: "Player 4 (Token 4)", balance: START_BALANCE, inJail: false }
+        ],
+        owners: {},
+        levels: {},
+        logs: ["Game initialized. Each player starts with $1,500."]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("mub_state_v1");
+        return raw ? JSON.parse(raw) : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("mub_state_v1", JSON.stringify(state));
+    }
+
+    function logMsg(msg) {
+      state.logs.unshift(`[${new Date().toLocaleTimeString()}] ${msg}`);
+      state.logs = state.logs.slice(0, 40);
+      saveState();
+      render();
+    }
+
+    function resetGame() {
+      state = defaultState();
+      auction = { active: false, bid: 0, bidder: null };
+      saveState();
+      render();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    async function loadCameras(selectedId = "") {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === "videoinput");
+        const sel = document.getElementById("cameraSelect");
+        const current = selectedId || sel.value;
+
+        sel.innerHTML = "";
+        if (videoDevices.length === 0) {
+          sel.add(new Option("No cameras found", ""));
+          return;
+        }
+
+        videoDevices.forEach((device, idx) => {
+          const label = device.label || `Camera ${idx + 1}`;
+          sel.add(new Option(label, device.deviceId));
+        });
+
+        if (current && videoDevices.some(d => d.deviceId === current)) {
+          sel.value = current;
+        }
+      } catch (err) {
+        logMsg("Could not list cameras: " + err.message);
+      }
+    }
+
+    async function startCamera(deviceIdOverride = "") {
+      try {
+        stopCamera();
+        const sel = document.getElementById("cameraSelect");
+        const chosenId = deviceIdOverride || sel.value;
+
+        const videoConstraints = chosenId
+          ? { deviceId: { exact: chosenId } }
+          : { facingMode: "user" };
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false
+        });
+
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+
+        const activeTrack = stream.getVideoTracks()[0];
+        const activeSettings = activeTrack?.getSettings?.() || {};
+        await loadCameras(activeSettings.deviceId || chosenId);
+
+        const activeLabel = activeTrack?.label || "Active camera";
+        document.getElementById("camStatus").textContent = `On: ${activeLabel}`;
+        startMotionWatch();
+      } catch (err) {
+        document.getElementById("camStatus").textContent = "Cam blocked or unavailable";
+        logMsg("Camera error: " + err.message);
+      }
+    }
+
+    function switchCamera() {
+      const deviceId = document.getElementById("cameraSelect").value;
+      if (deviceId) {
+        startCamera(deviceId);
+      }
+    }
+
+    function stopCamera() {
+      clearInterval(motionTimer);
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      prevFrame = null;
+      document.getElementById("camStatus").textContent = "Camera off";
+    }
+
+    function startMotionWatch() {
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("diffCanvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      let cooldown = 0;
+
+      motionTimer = setInterval(() => {
+        if (cooldown > 0) { cooldown--; return; }
+        if (video.readyState < 2) return;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        if (prevFrame) {
+          let diff = 0;
+          for (let i = 0; i < frame.length; i += 16) {
+            diff += Math.abs(frame[i] - prevFrame[i]);
+          }
+          const avg = diff / (frame.length / 16);
+          if (avg > 28) {
+            cooldown = 4;
+            logMsg("Card motion detected — confirm card action below.");
+          }
+        }
+        prevFrame = new Uint8ClampedArray(frame);
+      }, 350);
+    }
+
+    function syncCardOptions() {
+      const type = document.getElementById("cardType").value;
+      const sel = document.getElementById("cardTarget");
+      sel.innerHTML = "";
+      if (type === "bank") {
+        state.players.forEach((p, i) => sel.add(new Option(`${p.name} ($${p.balance})`, i)));
+      } else if (type === "deed") {
+        DEEDS.forEach(d => {
+          const owner = state.owners[d.id];
+          const tag = owner === undefined ? "Unowned" : `P${owner + 1} L${state.levels[d.id] || 1}`;
+          sel.add(new Option(`${d.name} (${tag})`, d.id));
+        });
+      } else {
+        EVENTS.forEach(e => sel.add(new Option(e.label, e.id)));
+      }
+    }
+
+    function processCardScan() {
+      const type = document.getElementById("cardType").value;
+      const val = document.getElementById("cardTarget").value;
+      const pIdx = state.activePlayer;
+      const player = state.players[pIdx];
+
+      if (type === "bank") {
+        state.activePlayer = Number(val);
+        logMsg(`Switched active Bank card to ${state.players[state.activePlayer].name}.`);
+      } else if (type === "deed") {
+        const deed = DEEDS.find(d => d.id === val);
+        const owner = state.owners[deed.id];
+        if (owner === undefined) {
+          if (player.balance >= deed.price) {
+            player.balance -= deed.price;
+            state.owners[deed.id] = pIdx;
+            state.levels[deed.id] = 1;
+            logMsg(`${player.name} bought ${deed.name} for $${deed.price} (Level 1).`);
+          } else {
+            logMsg(`${player.name} cannot afford ${deed.name} ($${deed.price}).`);
+          }
+        } else if (owner === pIdx) {
+          const nextLvl = Math.min(5, (state.levels[deed.id] || 1) + 1);
+          state.levels[deed.id] = nextLvl;
+          logMsg(`${player.name} raised ${deed.name} to Level ${nextLvl}.`);
+        } else {
+          const lvl = Math.min(5, Math.max(1, state.levels[deed.id] || 1));
+          const rent = deed.rents[lvl - 1];
+          player.balance -= rent;
+          state.players[owner].balance += rent;
+          state.levels[deed.id] = Math.min(5, lvl + 1);
+          logMsg(`${player.name} paid $${rent} rent on ${deed.name} to ${state.players[owner].name} (now L${state.levels[deed.id]}).`);
+        }
+      } else {
+        const ev = EVENTS.find(e => e.id === val);
+        if (ev.type === "cash") {
+          player.balance += ev.delta;
+          logMsg(`Event: ${ev.label} applied to ${player.name}.`);
+        } else if (ev.type === "jail") {
+          player.inJail = true;
+          logMsg(`Event: ${player.name} sent to Jail.`);
+        } else if (ev.type === "rent") {
+          Object.keys(state.owners).forEach(deedId => {
+            if (state.owners[deedId] === pIdx) {
+              const cur = state.levels[deedId] || 1;
+              state.levels[deedId] = Math.min(5, Math.max(1, cur + ev.delta));
+            }
+          });
+          logMsg(`Event: ${ev.label} for ${player.name}.`);
+        }
+      }
+      saveState();
+      render();
+    }
+
+    function startAuction() {
+      auction = { active: true, bid: 20, bidder: null };
+      document.getElementById("bidBtn").disabled = false;
+      document.getElementById("auctionStatus").textContent = "Auction open: $20";
+      logMsg("Auction started at $20.");
+    }
+
+    function bidAuction() {
+      if (!auction.active) return;
+      auction.bid += 20;
+      auction.bidder = state.activePlayer;
+      document.getElementById("auctionStatus").textContent = `Bid $${auction.bid} by P${auction.bidder + 1}`;
+    }
+
+    function finishAuction() {
+      if (!auction.active) return;
+      const deedId = document.getElementById("cardTarget").value;
+      const deed = DEEDS.find(d => d.id === deedId) || DEEDS[0];
+      if (auction.bidder !== null) {
+        const buyer = state.players[auction.bidder];
+        buyer.balance -= auction.bid;
+        state.owners[deed.id] = auction.bidder;
+        state.levels[deed.id] = 1;
+        logMsg(`${buyer.name} won ${deed.name} at auction for $${auction.bid}.`);
+      }
+      auction = { active: false, bid: 0, bidder: null };
+      document.getElementById("bidBtn").disabled = true;
+      document.getElementById("auctionStatus").textContent = "No auction";
+      saveState();
+      render();
+    }
+
+    function nextTurn() {
+      state.activePlayer = (state.activePlayer + 1) % state.players.length;
+      saveState();
+      render();
+    }
+
+    function render() {
+      const pEl = document.getElementById("players");
+      pEl.innerHTML = state.players.map((p, i) => `
+        <div class="player ${i === state.activePlayer ? "active" : ""}" onclick="state.activePlayer=${i};saveState();render();">
+          <div><strong>${p.name}</strong> ${p.inJail ? "• JAIL" : ""}</div>
+          <div class="bal">$${p.balance}</div>
+        </div>
+      `).join("");
+
+      const dEl = document.getElementById("deeds");
+      dEl.innerHTML = DEEDS.map(d => {
+        const owner = state.owners[d.id];
+        const lvl = state.levels[d.id] || 1;
+        return `
+          <div class="deed" style="border-left-color:${d.color};">
+            <strong>${d.name}</strong><br/>
+            <span class="muted">${owner === undefined ? "Unowned ($" + d.price + ")" : "P" + (owner + 1) + " • L" + lvl + " ($" + d.rents[lvl - 1] + ")"}</span>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("log").innerHTML = state.logs.join("<br/>");
+      syncCardOptions();
+    }
+
+    render();
+    loadCameras();
+  </script>
+</body>
+</html>
