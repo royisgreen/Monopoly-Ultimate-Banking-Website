@@ -6,15 +6,24 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; margin: 0; padding: 16px; background: #f3f4f6; color: #111827; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #111827; color: #f9fafb; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
-    .toolbar button { background: #22c55e; color: #052e16; border: none; border-radius: 8px; padding: 10px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #111827; color: #f9fafb; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tab-btn { background: #374151; color: #f9fafb; border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: #38bdf8; color: #082f49; }
+    .print-btn { background: #22c55e; color: #052e16; border: none; border-radius: 8px; padding: 10px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
     .section-title { font-size: 14px; font-weight: 700; text-transform: uppercase; margin: 16px 0 8px; color: #374151; }
     .grid { display: grid; grid-template-columns: repeat(4, 1.7in); gap: 0.14in; }
     .label { background: #fff; border: 1px dashed #9ca3af; border-radius: 6px; padding: 0.1in; width: 1.7in; display: flex; flex-direction: column; align-items: center; text-align: center; page-break-inside: avoid; break-inside: avoid; }
     .label img { width: 1.3in; height: 1.3in; display: block; }
     .name { margin-top: 6px; font-size: 11px; font-weight: 700; line-height: 1.2; }
     .code { font-family: monospace; font-size: 9px; color: #4b5563; margin-top: 2px; }
-    @media print { body { background: #fff; padding: 0.25in; } .toolbar { display: none; } .label { border-color: #6b7280; } }
+    @media print {
+      body { background: #fff; padding: 0.25in; }
+      .toolbar { display: none; }
+      .label { border-color: #6b7280; }
+    }
   </style>
 </head>
 <body>
@@ -23,14 +32,27 @@
       <strong>Monopoly Ultimate Banking • Printable QR Labels</strong><br />
       <span style="font-size:12px; color:#d1d5db;">Print at 100% scale on matte sticker paper.</span>
     </div>
-    <button onclick="window.print()">Print / Save as PDF</button>
+    <div class="toolbar-actions">
+      <button id="tabMain" class="tab-btn active" onclick="showPage('main')">Page 1: Full Sheet (47)</button>
+      <button id="tabMissing" class="tab-btn" onclick="showPage('missing')">Page 2: Missing 3 Cards</button>
+      <button class="print-btn" onclick="window.print()">Print Active Page</button>
+    </div>
   </div>
-  <div class="section-title">Bank / Debit Cards (4)</div>
-  <div id="banks" class="grid"></div>
-  <div class="section-title">Title Deed Cards (22)</div>
-  <div id="deeds" class="grid"></div>
-  <div class="section-title">Event Cards (21 from deck)</div>
-  <div id="events" class="grid"></div>
+
+  <div id="pageMain" class="page-view active">
+    <div class="section-title">Bank / Debit Cards (4)</div>
+    <div id="banks" class="grid"></div>
+    <div class="section-title">Title Deed Cards (22)</div>
+    <div id="deeds" class="grid"></div>
+    <div class="section-title">Event Cards (21 from deck)</div>
+    <div id="events" class="grid"></div>
+  </div>
+
+  <div id="pageMissing" class="page-view">
+    <div class="section-title">Missing Event Cards (3)</div>
+    <div id="missingEvents" class="grid"></div>
+  </div>
+
   <script>
     var BANKS = [
       { label: "Player 1 Bank", code: "BANK:1" }, { label: "Player 2 Bank", code: "BANK:2" },
@@ -62,6 +84,12 @@
       { label: "On the Run", code: "EVENT:on_the_run" }, { label: "Highway Tax", code: "EVENT:highway_tax" },
       { label: "Pick Your Own", code: "EVENT:pick_your_own" }
     ];
+    var MISSING_EVENTS = [
+      { label: "Grand Designs", code: "EVENT:grand_designs" },
+      { label: "What a Ride!", code: "EVENT:what_a_ride" },
+      { label: "Tornado Alley", code: "EVENT:tornado_alley" }
+    ];
+
     function renderGroup(id, items) {
       var el = document.getElementById(id);
       for (var i = 0; i < items.length; i++) {
@@ -72,7 +100,19 @@
         el.appendChild(card);
       }
     }
-    renderGroup("banks", BANKS); renderGroup("deeds", DEEDS); renderGroup("events", EVENTS);
+
+    function showPage(page) {
+      var isMissing = page === "missing";
+      document.getElementById("pageMain").className = isMissing ? "page-view" : "page-view active";
+      document.getElementById("pageMissing").className = isMissing ? "page-view active" : "page-view";
+      document.getElementById("tabMain").className = isMissing ? "tab-btn" : "tab-btn active";
+      document.getElementById("tabMissing").className = isMissing ? "tab-btn active" : "tab-btn";
+    }
+
+    renderGroup("banks", BANKS);
+    renderGroup("deeds", DEEDS);
+    renderGroup("events", EVENTS);
+    renderGroup("missingEvents", MISSING_EVENTS);
   </script>
 </body>
 </html>
