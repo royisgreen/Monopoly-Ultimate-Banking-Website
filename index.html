@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Monopoly Ultimate Banking</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --bg: #0b1220;
@@ -32,54 +33,64 @@
       align-items: center;
       justify-content: space-between;
       background: var(--panel);
-      padding: 12px 14px;
+      padding: 12px 16px;
       border-radius: 12px;
       margin-bottom: 12px;
     }
     .grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.05fr 1.25fr;
       gap: 12px;
     }
-    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     .panel {
       background: var(--panel);
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 12px;
     }
-    video, canvas {
-      width: 100%;
-      border-radius: 10px;
+    .cam-wrap {
+      position: relative;
       background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
       display: block;
     }
-    .cam-wrap { position: relative; }
-    .reticle {
+    #overlayCanvas {
       position: absolute;
-      inset: 18% 14%;
-      border: 2px dashed rgba(56, 189, 248, 0.85);
-      border-radius: 12px;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
     }
-    .players {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .debug-bar {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(11, 18, 32, 0.85);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #38bdf8;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
+      margin-top: 8px;
+      align-items: center;
     }
-    .player {
-      background: var(--card);
-      border-radius: 10px;
-      padding: 10px;
-      border: 2px solid transparent;
-    }
-    .player.active { border-color: var(--accent); }
-    .bal { font-size: 20px; font-weight: 700; color: var(--ok); }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
-    button, select, input {
+    button, select {
       border: none;
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       font-size: 15px;
       font-weight: 600;
     }
@@ -92,30 +103,64 @@
     button.warn { background: var(--warn); color: #0f172a; }
     button.danger { background: var(--danger); }
     button.ok { background: var(--ok); color: #0f172a; }
-    select, input {
+    select {
       background: var(--card);
       color: var(--text);
       border: 1px solid #334155;
       max-width: 100%;
     }
-    .deeds {
+    .player-balances {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 8px;
-      max-height: 280px;
-      overflow: auto;
+      margin-bottom: 10px;
     }
-    .deed {
+    .p-bal-card {
       background: var(--card);
-      border-left: 6px solid var(--accent);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid #263554;
+    }
+    .p-bal-num {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ok);
+    }
+    .deed-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #263554;
+    }
+    .deed-section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .deeds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .deed-card {
+      background: var(--card);
+      border-left: 8px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .deed-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .deed-sub {
+      font-size: 14px;
+      color: #cbd5e1;
     }
     .log {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
-      max-height: 180px;
+      max-height: 200px;
       overflow: auto;
       background: #070c16;
       padding: 10px;
@@ -123,18 +168,71 @@
       color: #cbd5e1;
     }
     .muted { color: var(--muted); font-size: 13px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 20, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 22px; }
+    .modal p { margin: 6px 0 12px; color: #cbd5e1; font-size: 15px; line-height: 1.45; }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .btn-approve-big {
+      background: var(--ok);
+      color: #0f172a;
+      font-size: 18px;
+      padding: 14px 28px;
+      flex: 2;
+      min-width: 160px;
+    }
+    .btn-deny-small {
+      background: var(--danger);
+      color: #fff;
+      font-size: 13px;
+      padding: 10px 14px;
+      flex: 1;
+      min-width: 85px;
+    }
+    .pending-banner {
+      background: #1e3a5f;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 14px;
+      display: none;
+    }
+    .pending-banner.show { display: block; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <div>
-      <strong>Monopoly Ultimate Banking</strong>
+      <strong style="font-size:18px;">Monopoly Ultimate Banking</strong>
       <span class="muted">• Digital Bank Unit</span>
     </div>
-    <div class="row" style="margin:0;">
-      <button class="secondary" onclick="toggleFullscreen()">Full Screen</button>
-      <button class="danger" onclick="resetGame()">Reset Game</button>
-    </div>
+    <button class="danger" onclick="openSetupModal()">New Game / Reset</button>
   </div>
 
   <div class="grid">
@@ -142,12 +240,15 @@
       <div class="panel">
         <div class="cam-wrap">
           <video id="video" playsinline autoplay muted></video>
-          <div class="reticle"></div>
+          <canvas id="overlayCanvas"></canvas>
+          <div id="debugBar" class="debug-bar">Scanner idle • Tap Start Camera</div>
         </div>
-        <canvas id="diffCanvas" width="160" height="120" style="display:none;"></canvas>
+        <canvas id="scanCanvas" style="display:none;"></canvas>
+
+        <div id="pendingBanner" class="pending-banner"></div>
 
         <div class="row">
-          <select id="cameraSelect" onchange="switchCamera()" style="flex:1; min-width:180px;">
+          <select id="cameraSelect" onchange="switchCamera()" style="flex:1; min-width:170px;">
             <option value="">Default Camera</option>
           </select>
           <button class="secondary" onclick="loadCameras()">Refresh Cams</button>
@@ -160,22 +261,15 @@
         </div>
 
         <hr style="border-color:#263554; margin:14px 0;" />
-        <div class="muted" style="margin-bottom:6px;">Card / Transaction Simulator (wire QR scan results here)</div>
+        <div class="muted" style="margin-bottom:6px;">Manual Fallback (if scanning doesn't catch a card)</div>
         <div class="row">
-          <select id="cardType" onchange="syncCardOptions()">
+          <select id="manualType" onchange="syncManualOptions()">
             <option value="bank">Bank Card</option>
             <option value="deed">Title Deed Card</option>
             <option value="event">Event Card</option>
           </select>
-          <select id="cardTarget"></select>
-          <button onclick="processCardScan()">Process Card</button>
-        </div>
-
-        <div class="row">
-          <button class="warn" onclick="startAuction()">Auction (+$20)</button>
-          <button id="bidBtn" class="secondary" onclick="bidAuction()" disabled>Bid +$20</button>
-          <button class="ok" onclick="finishAuction()">Sell to Bidder</button>
-          <span id="auctionStatus" class="muted">No auction</span>
+          <select id="manualTarget" style="flex:1;"></select>
+          <button onclick="triggerManualScan()">Scan Card</button>
         </div>
       </div>
 
@@ -187,23 +281,43 @@
 
     <div>
       <div class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong>Players ($1,500 Start)</strong>
-          <button class="secondary" onclick="nextTurn()">Next Turn</button>
-        </div>
-        <div id="players" class="players"></div>
+        <strong style="font-size:17px;">Player Balances ($1,500 Start)</strong>
+        <div id="playerBalances" class="player-balances" style="margin-top:8px;"></div>
       </div>
 
       <div class="panel">
-        <strong>Title Deeds (Rent Levels 1–5)</strong>
-        <div id="deeds" class="deeds" style="margin-top:8px;"></div>
+        <strong style="font-size:17px;">Title Deeds</strong>
+        <div id="deedsContainer"></div>
       </div>
     </div>
   </div>
 
+  <!-- Player Count Setup Modal -->
+  <div id="setupModal" class="modal-backdrop open">
+    <div class="modal">
+      <h2>How many players?</h2>
+      <p>Every new game or refresh starts fresh. Choose how many players are playing:</p>
+      <div class="modal-actions">
+        <button class="ok" onclick="initGame(2)">2 Players</button>
+        <button class="ok" onclick="initGame(3)">3 Players</button>
+        <button class="ok" onclick="initGame(4)">4 Players</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Card / Event / Auction Modal -->
+  <div id="cardModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modalTitle">Card</h2>
+      <p id="modalDesc"></p>
+      <p id="modalAction" style="color:#38bdf8; font-weight:600;"></p>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
   <script>
-    const START_BALANCE = 1500;
-    const DEEDS = [
+    var START_BALANCE = 1500;
+    var DEEDS = [
       { id: "med", name: "Mediterranean Ave", color: "#8b4513", price: 60, rents: [10, 20, 40, 80, 160] },
       { id: "baltic", name: "Baltic Ave", color: "#8b4513", price: 60, rents: [15, 30, 60, 120, 240] },
       { id: "oriental", name: "Oriental Ave", color: "#38bdf8", price: 100, rents: [20, 40, 80, 160, 320] },
@@ -228,308 +342,581 @@
       { id: "boardwalk", name: "Boardwalk", color: "#3b82f6", price: 400, rents: [200, 400, 800, 1600, 3200] }
     ];
 
-    const EVENTS = [
-      { id: "boom", label: "Market Boom (+$200)", type: "cash", delta: 200 },
-      { id: "tax", label: "Neighborhood Tax (-$150)", type: "cash", delta: -150 },
-      { id: "jail", label: "Go to Jail", type: "jail" },
-      { id: "bail", label: "Bail Out / Locator Fee (-$100)", type: "cash", delta: -100 },
-      { id: "rentUp", label: "All Owned Rents +1 Level", type: "rent", delta: 1 },
-      { id: "rentDown", label: "All Owned Rents -1 Level", type: "rent", delta: -1 }
+    var EVENTS = [
+      { id: "boom", title: "Market Boom", desc: "Real estate demand is surging across the board.", action: "Show a player's Bank card to collect +$200.", type: "cash", delta: 200 },
+      { id: "tax", title: "Neighborhood Tax", desc: "The city levied a sudden maintenance fee.", action: "Show a player's Bank card to pay -$150.", type: "cash", delta: -150 },
+      { id: "jail", title: "Go to Jail", desc: "Caught speeding past Boardwalk.", action: "Show a player's Bank card to mark them In Jail.", type: "jail" },
+      { id: "bail", title: "Bail Out / Fee", desc: "Emergency processing fee required.", action: "Show a player's Bank card to pay -$100.", type: "cash", delta: -100 },
+      { id: "rentUp", title: "Property Boom", desc: "Property values climb!", action: "Show a player's Bank card to raise all of their owned properties +1 Level.", type: "rent", delta: 1 },
+      { id: "rentDown", title: "Market Dip", desc: "Local property values cool down.", action: "Show a player's Bank card to lower all of their owned properties -1 Level.", type: "rent", delta: -1 }
     ];
 
-    let state = loadState();
-    let stream = null;
-    let prevFrame = null;
-    let motionTimer = null;
-    let auction = { active: false, bid: 0, bidder: null };
+    var state = null;
+    var stream = null;
+    var scanTimer = null;
+    var lastRawCode = "";
+    var lastScanTime = 0;
+    var pending = null;
+    var auctionBid = 20;
 
-    function defaultState() {
-      return {
-        activePlayer: 0,
-        players: [
-          { name: "Player 1 (Token 1)", balance: START_BALANCE, inJail: false },
-          { name: "Player 2 (Token 2)", balance: START_BALANCE, inJail: false },
-          { name: "Player 3 (Token 3)", balance: START_BALANCE, inJail: false },
-          { name: "Player 4 (Token 4)", balance: START_BALANCE, inJail: false }
-        ],
+    function openSetupModal() {
+      document.getElementById("setupModal").className = "modal-backdrop open";
+      closeModal();
+      clearPending();
+    }
+
+    function initGame(count) {
+      var players = [];
+      for (var i = 0; i < count; i++) {
+        players.push({ name: "Player " + (i + 1), balance: START_BALANCE, inJail: false });
+      }
+      state = {
+        players: players,
         owners: {},
         levels: {},
-        logs: ["Game initialized. Each player starts with $1,500."]
+        logs: ["New " + count + "-player game started. Each player starts with $1,500."]
       };
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem("mub_state_v1");
-        return raw ? JSON.parse(raw) : defaultState();
-      } catch {
-        return defaultState();
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem("mub_state_v1", JSON.stringify(state));
+      pending = null;
+      document.getElementById("setupModal").className = "modal-backdrop";
+      render();
     }
 
     function logMsg(msg) {
-      state.logs.unshift(`[${new Date().toLocaleTimeString()}] ${msg}`);
-      state.logs = state.logs.slice(0, 40);
-      saveState();
+      if (!state) return;
+      state.logs.unshift("[" + new Date().toLocaleTimeString() + "] " + msg);
+      if (state.logs.length > 50) state.logs = state.logs.slice(0, 50);
       render();
     }
 
-    function resetGame() {
-      state = defaultState();
-      auction = { active: false, bid: 0, bidder: null };
-      saveState();
-      render();
+    function setDebug(text) {
+      document.getElementById("debugBar").textContent = text;
     }
 
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
+    function setPending(obj) {
+      pending = obj;
+      var el = document.getElementById("pendingBanner");
+      el.textContent = obj.prompt;
+      el.className = "pending-banner show";
+    }
+
+    function clearPending() {
+      pending = null;
+      var el = document.getElementById("pendingBanner");
+      el.textContent = "";
+      el.className = "pending-banner";
+    }
+
+    function showModal(title, desc, actionText, buttons) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalDesc").textContent = desc || "";
+      document.getElementById("modalAction").textContent = actionText || "";
+      var wrap = document.getElementById("modalActions");
+      wrap.innerHTML = "";
+      for (var i = 0; i < buttons.length; i++) {
+        (function(cfg) {
+          var b = document.createElement("button");
+          b.textContent = cfg.label;
+          b.className = cfg.cls || "";
+          b.onclick = cfg.onClick;
+          wrap.appendChild(b);
+        })(buttons[i]);
+      }
+      document.getElementById("cardModal").className = "modal-backdrop open";
+    }
+
+    function closeModal() {
+      document.getElementById("cardModal").className = "modal-backdrop";
+    }
+
+    function parseQrPayload(raw) {
+      if (!raw) return null;
+      var text = String(raw).trim();
+      var parts = text.split(":");
+      if (parts.length !== 2) return { type: "UNKNOWN", id: text, raw: text };
+      return { type: parts[0].toUpperCase(), id: parts[1], raw: text };
+    }
+
+    function handleDecodedCard(raw) {
+      if (!state) return;
+      var parsed = parseQrPayload(raw);
+      if (!parsed) return;
+
+      if (parsed.type === "BANK") {
+        var pIdx = parseInt(parsed.id, 10) - 1;
+        if (isNaN(pIdx) || pIdx < 0 || pIdx >= state.players.length) {
+          setDebug("DEBUG • BANK invalid: " + parsed.raw);
+          showModal("Invalid Bank Card", "That bank card does not match the active player count.", "", [{ label: "OK", cls: "secondary", onClick: closeModal }]);
+          return;
+        }
+        setDebug("DEBUG • Detected BANK • Player " + (pIdx + 1));
+        handleBankCard(pIdx);
+        return;
+      }
+
+      if (parsed.type === "DEED") {
+        var deed = findById(DEEDS, parsed.id);
+        if (!deed) {
+          setDebug("DEBUG • Unknown DEED: " + parsed.raw);
+          return;
+        }
+        setDebug("DEBUG • Detected DEED • " + deed.name);
+        handleDeedCard(deed);
+        return;
+      }
+
+      if (parsed.type === "EVENT") {
+        var ev = findById(EVENTS, parsed.id);
+        if (!ev) {
+          setDebug("DEBUG • Unknown EVENT: " + parsed.raw);
+          return;
+        }
+        setDebug("DEBUG • Detected EVENT • " + ev.title);
+        handleEventCard(ev);
+        return;
+      }
+
+      setDebug("DEBUG • Unrecognized QR: " + parsed.raw);
+    }
+
+    function findById(list, id) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) return list[i];
+      }
+      return null;
+    }
+
+    function handleEventCard(ev) {
+      clearPending();
+      showModal(
+        "Event: " + ev.title,
+        ev.desc,
+        ev.action,
+        [
+          {
+            label: "APPROVE",
+            cls: "btn-approve-big",
+            onClick: function() {
+              closeModal();
+              setPending({
+                kind: "event",
+                event: ev,
+                prompt: "Event Approved (" + ev.title + "): Show the player's Bank QR card now."
+              });
+              showModal(
+                "Show Bank Card",
+                "Approved: " + ev.title,
+                "Hold up the player's Bank / Debit QR card to apply this event.",
+                [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]
+              );
+            }
+          },
+          {
+            label: "Deny",
+            cls: "btn-deny-small",
+            onClick: function() {
+              logMsg("Event denied: " + ev.title + ".");
+              closeModal();
+            }
+          }
+        ]
+      );
+    }
+
+    function handleDeedCard(deed) {
+      clearPending();
+      var owner = state.owners[deed.id];
+      if (owner === undefined) {
+        showModal(
+          deed.name + " (Unowned)",
+          "Purchase price: $" + deed.price + " • Level 1 Rent: $" + deed.rents[0],
+          "Would you like to Buy or Auction this property?",
+          [
+            {
+              label: "Buy ($" + deed.price + ")",
+              cls: "btn-approve-big",
+              onClick: function() {
+                closeModal();
+                setPending({
+                  kind: "buy",
+                  deed: deed,
+                  prompt: "Buying " + deed.name + " ($" + deed.price + "): Show your Bank / Debit QR card."
+                });
+                showModal(
+                  "Show Debit Card",
+                  "Buying " + deed.name + " for $" + deed.price,
+                  "Hold up your Bank / Debit QR card to complete purchase.",
+                  [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]
+                );
+              }
+            },
+            {
+              label: "Auction",
+              cls: "warn",
+              onClick: function() {
+                auctionBid = 20;
+                openAuctionModal(deed);
+              }
+            }
+          ]
+        );
       } else {
-        document.exitFullscreen?.().catch(() => {});
+        var lvl = state.levels[deed.id] || 1;
+        var rent = deed.rents[lvl - 1];
+        setPending({
+          kind: "owned_deed",
+          deed: deed,
+          prompt: deed.name + " owned by Player " + (owner + 1) + " • Level " + lvl + " ($" + rent + "). Show a Bank QR card to level up or pay rent."
+        });
+        showModal(
+          deed.name,
+          "Owned by Player " + (owner + 1) + " • Level " + lvl + " ($" + rent + ")",
+          "Show a Bank QR card: Owner levels up; another player pays rent.",
+          [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]
+        );
       }
     }
 
-    async function loadCameras(selectedId = "") {
-      if (!navigator.mediaDevices?.enumerateDevices) return;
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = devices.filter(d => d.kind === "videoinput");
-        const sel = document.getElementById("cameraSelect");
-        const current = selectedId || sel.value;
+    function openAuctionModal(deed) {
+      showModal(
+        "Auction: " + deed.name,
+        "Current Bid: $" + auctionBid,
+        "Raise the bid or finish and scan the winner's Bank QR card.",
+        [
+          {
+            label: "Bid +$20",
+            cls: "warn",
+            onClick: function() {
+              auctionBid += 20;
+              openAuctionModal(deed);
+            }
+          },
+          {
+            label: "Sell ($" + auctionBid + ")",
+            cls: "ok",
+            onClick: function() {
+              closeModal();
+              setPending({
+                kind: "auction_sell",
+                deed: deed,
+                price: auctionBid,
+                prompt: "Auction Winner for " + deed.name + " ($" + auctionBid + "): Show winner's Bank QR card."
+              });
+              showModal(
+                "Show Winner's Card",
+                "Winning bid for " + deed.name + ": $" + auctionBid,
+                "Hold up the winning player's Bank / Debit QR card.",
+                [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]
+              );
+            }
+          },
+          {
+            label: "Cancel",
+            cls: "secondary",
+            onClick: function() { clearPending(); closeModal(); }
+          }
+        ]
+      );
+    }
 
+    function handleBankCard(pIdx) {
+      var player = state.players[pIdx];
+      if (!pending) {
+        showModal(
+          player.name,
+          "Balance: $" + player.balance + (player.inJail ? " (In Jail)" : ""),
+          "Scan a Title Deed or Event card first to start a transaction.",
+          [{ label: "OK", cls: "ok", onClick: closeModal }]
+        );
+        return;
+      }
+
+      if (pending.kind === "buy" || pending.kind === "auction_sell") {
+        var deed = pending.deed;
+        var price = pending.kind === "buy" ? deed.price : pending.price;
+        if (player.balance < price) {
+          logMsg(player.name + " could not afford " + deed.name + " ($" + price + ").");
+          clearPending();
+          showModal("Not Enough Funds", player.name + " only has $" + player.balance + ".", "Needs $" + price + " for " + deed.name + ".", [{ label: "OK", cls: "danger", onClick: closeModal }]);
+          return;
+        }
+        player.balance -= price;
+        state.owners[deed.id] = pIdx;
+        state.levels[deed.id] = 1;
+        var lvl1Rent = deed.rents[0];
+        logMsg(player.name + " bought " + deed.name + " for $" + price + " (Level 1 • $" + lvl1Rent + ").");
+        clearPending();
+        render();
+        showModal(
+          "Property Purchased!",
+          player.name + " has bought " + deed.name + ".",
+          "Level 1 ($" + lvl1Rent + " rent)",
+          [{ label: "Done", cls: "ok", onClick: closeModal }]
+        );
+        return;
+      }
+
+      if (pending.kind === "owned_deed") {
+        var od = pending.deed;
+        var ownerIdx = state.owners[od.id];
+        var curLvl = state.levels[od.id] || 1;
+        if (pIdx === ownerIdx) {
+          var nextLvl = Math.min(5, curLvl + 1);
+          state.levels[od.id] = nextLvl;
+          var nextRent = od.rents[nextLvl - 1];
+          logMsg(player.name + " leveled up " + od.name + " to Level " + nextLvl + " ($" + nextRent + ").");
+          clearPending();
+          render();
+          showModal(
+            "Level Up!",
+            player.name + " upgraded " + od.name + ".",
+            "Now Level " + nextLvl + " ($" + nextRent + " rent)",
+            [{ label: "Done", cls: "ok", onClick: closeModal }]
+          );
+        } else {
+          var rentDue = od.rents[curLvl - 1];
+          var ownerPlayer = state.players[ownerIdx];
+          player.balance -= rentDue;
+          ownerPlayer.balance += rentDue;
+          var bumped = Math.min(5, curLvl + 1);
+          state.levels[od.id] = bumped;
+          logMsg(player.name + " paid $" + rentDue + " rent on " + od.name + " to " + ownerPlayer.name + " (now Level " + bumped + ").");
+          clearPending();
+          render();
+          showModal(
+            "Rent Paid",
+            player.name + " paid $" + rentDue + " to " + ownerPlayer.name + " for " + od.name + ".",
+            od.name + " is now Level " + bumped + " ($" + od.rents[bumped - 1] + ").",
+            [{ label: "Done", cls: "ok", onClick: closeModal }]
+          );
+        }
+        return;
+      }
+
+      if (pending.kind === "event") {
+        var ev = pending.event;
+        if (ev.type === "cash") {
+          player.balance += ev.delta;
+        } else if (ev.type === "jail") {
+          player.inJail = true;
+        } else if (ev.type === "rent") {
+          var keys = Object.keys(state.owners);
+          for (var i = 0; i < keys.length; i++) {
+            var did = keys[i];
+            if (state.owners[did] === pIdx) {
+              var cl = state.levels[did] || 1;
+              state.levels[did] = Math.min(5, Math.max(1, cl + ev.delta));
+            }
+          }
+        }
+        logMsg("Event applied: " + ev.title + " → " + player.name + ".");
+        clearPending();
+        render();
+        showModal("Event Applied", ev.title + " applied to " + player.name + ".", "", [{ label: "Done", cls: "ok", onClick: closeModal }]);
+      }
+    }
+
+    function loadCameras(selectedId) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      navigator.mediaDevices.enumerateDevices().then(function(devices) {
+        var sel = document.getElementById("cameraSelect");
+        var current = selectedId || sel.value;
+        var cams = [];
+        for (var i = 0; i < devices.length; i++) {
+          if (devices[i].kind === "videoinput") cams.push(devices[i]);
+        }
         sel.innerHTML = "";
-        if (videoDevices.length === 0) {
+        if (cams.length === 0) {
           sel.add(new Option("No cameras found", ""));
           return;
         }
-
-        videoDevices.forEach((device, idx) => {
-          const label = device.label || `Camera ${idx + 1}`;
-          sel.add(new Option(label, device.deviceId));
-        });
-
-        if (current && videoDevices.some(d => d.deviceId === current)) {
-          sel.value = current;
+        for (var j = 0; j < cams.length; j++) {
+          var label = cams[j].label || ("Camera " + (j + 1));
+          sel.add(new Option(label, cams[j].deviceId));
         }
-      } catch (err) {
+        if (current) sel.value = current;
+      }).catch(function(err) {
         logMsg("Could not list cameras: " + err.message);
-      }
+      });
     }
 
-    async function startCamera(deviceIdOverride = "") {
-      try {
-        stopCamera();
-        const sel = document.getElementById("cameraSelect");
-        const chosenId = deviceIdOverride || sel.value;
+    function startCamera(deviceIdOverride) {
+      stopCamera();
+      var sel = document.getElementById("cameraSelect");
+      var chosenId = deviceIdOverride || sel.value;
+      var constraints = chosenId ? { deviceId: { exact: chosenId } } : { facingMode: "user" };
 
-        const videoConstraints = chosenId
-          ? { deviceId: { exact: chosenId } }
-          : { facingMode: "user" };
-
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: videoConstraints,
-          audio: false
-        });
-
-        const video = document.getElementById("video");
+      navigator.mediaDevices.getUserMedia({ video: constraints, audio: false }).then(function(s) {
+        stream = s;
+        var video = document.getElementById("video");
         video.srcObject = stream;
-
-        const activeTrack = stream.getVideoTracks()[0];
-        const activeSettings = activeTrack?.getSettings?.() || {};
-        await loadCameras(activeSettings.deviceId || chosenId);
-
-        const activeLabel = activeTrack?.label || "Active camera";
-        document.getElementById("camStatus").textContent = `On: ${activeLabel}`;
-        startMotionWatch();
-      } catch (err) {
+        var track = stream.getVideoTracks()[0];
+        var label = track ? track.label : "Active camera";
+        document.getElementById("camStatus").textContent = "On: " + label;
+        setDebug("DEBUG • Scanning live for QR codes...");
+        loadCameras(chosenId);
+        startQrLoop();
+      }).catch(function(err) {
         document.getElementById("camStatus").textContent = "Cam blocked or unavailable";
+        setDebug("DEBUG • Camera error: " + err.message);
         logMsg("Camera error: " + err.message);
-      }
+      });
     }
 
     function switchCamera() {
-      const deviceId = document.getElementById("cameraSelect").value;
-      if (deviceId) {
-        startCamera(deviceId);
-      }
+      var id = document.getElementById("cameraSelect").value;
+      if (id) startCamera(id);
     }
 
     function stopCamera() {
-      clearInterval(motionTimer);
+      if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+      }
       if (stream) {
-        stream.getTracks().forEach(t => t.stop());
+        var tracks = stream.getTracks();
+        for (var i = 0; i < tracks.length; i++) tracks[i].stop();
         stream = null;
       }
-      prevFrame = null;
+      var ov = document.getElementById("overlayCanvas");
+      var octx = ov.getContext("2d");
+      if (octx) octx.clearRect(0, 0, ov.width, ov.height);
       document.getElementById("camStatus").textContent = "Camera off";
+      setDebug("Scanner idle • Tap Start Camera");
     }
 
-    function startMotionWatch() {
-      const video = document.getElementById("video");
-      const canvas = document.getElementById("diffCanvas");
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      let cooldown = 0;
+    function drawLine(ctx, a, b, color) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
 
-      motionTimer = setInterval(() => {
-        if (cooldown > 0) { cooldown--; return; }
-        if (video.readyState < 2) return;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        if (prevFrame) {
-          let diff = 0;
-          for (let i = 0; i < frame.length; i += 16) {
-            diff += Math.abs(frame[i] - prevFrame[i]);
-          }
-          const avg = diff / (frame.length / 16);
-          if (avg > 28) {
-            cooldown = 4;
-            logMsg("Card motion detected — confirm card action below.");
-          }
+    function startQrLoop() {
+      var video = document.getElementById("video");
+      var scanCanvas = document.getElementById("scanCanvas");
+      var sctx = scanCanvas.getContext("2d");
+      var overlay = document.getElementById("overlayCanvas");
+      var octx = overlay.getContext("2d");
+
+      scanTimer = setInterval(function() {
+        if (video.readyState < 2 || !window.jsQR) return;
+        var w = video.videoWidth || 320;
+        var h = video.videoHeight || 240;
+        if (scanCanvas.width !== w || scanCanvas.height !== h) {
+          scanCanvas.width = w;
+          scanCanvas.height = h;
+          overlay.width = w;
+          overlay.height = h;
         }
-        prevFrame = new Uint8ClampedArray(frame);
-      }, 350);
+        sctx.drawImage(video, 0, 0, w, h);
+        var img = sctx.getImageData(0, 0, w, h);
+        var code = window.jsQR(img.data, w, h, { inversionAttempts: "dontInvert" });
+
+        octx.clearRect(0, 0, w, h);
+        if (code) {
+          var loc = code.location;
+          drawLine(octx, loc.topLeftCorner, loc.topRightCorner, "#22c55e");
+          drawLine(octx, loc.topRightCorner, loc.bottomRightCorner, "#22c55e");
+          drawLine(octx, loc.bottomRightCorner, loc.bottomLeftCorner, "#22c55e");
+          drawLine(octx, loc.bottomLeftCorner, loc.topLeftCorner, "#22c55e");
+
+          var parsed = parseQrPayload(code.data);
+          var tag = parsed ? (parsed.type + " • " + parsed.raw) : code.data;
+          octx.fillStyle = "rgba(11,18,32,0.85)";
+          octx.fillRect(loc.topLeftCorner.x, Math.max(0, loc.topLeftCorner.y - 26), 210, 24);
+          octx.fillStyle = "#22c55e";
+          octx.font = "bold 14px monospace";
+          octx.fillText(tag, loc.topLeftCorner.x + 6, Math.max(16, loc.topLeftCorner.y - 8));
+
+          var now = Date.now();
+          if (code.data !== lastRawCode || now - lastScanTime > 2500) {
+            lastRawCode = code.data;
+            lastScanTime = now;
+            handleDecodedCard(code.data);
+          }
+        } else {
+          setDebug("DEBUG • Searching for QR code...");
+        }
+      }, 220);
     }
 
-    function syncCardOptions() {
-      const type = document.getElementById("cardType").value;
-      const sel = document.getElementById("cardTarget");
+    function syncManualOptions() {
+      if (!state) return;
+      var type = document.getElementById("manualType").value;
+      var sel = document.getElementById("manualTarget");
       sel.innerHTML = "";
       if (type === "bank") {
-        state.players.forEach((p, i) => sel.add(new Option(`${p.name} ($${p.balance})`, i)));
+        for (var i = 0; i < state.players.length; i++) {
+          sel.add(new Option(state.players[i].name + " ($" + state.players[i].balance + ")", "BANK:" + (i + 1)));
+        }
       } else if (type === "deed") {
-        DEEDS.forEach(d => {
-          const owner = state.owners[d.id];
-          const tag = owner === undefined ? "Unowned" : `P${owner + 1} L${state.levels[d.id] || 1}`;
-          sel.add(new Option(`${d.name} (${tag})`, d.id));
-        });
-      } else {
-        EVENTS.forEach(e => sel.add(new Option(e.label, e.id)));
-      }
-    }
-
-    function processCardScan() {
-      const type = document.getElementById("cardType").value;
-      const val = document.getElementById("cardTarget").value;
-      const pIdx = state.activePlayer;
-      const player = state.players[pIdx];
-
-      if (type === "bank") {
-        state.activePlayer = Number(val);
-        logMsg(`Switched active Bank card to ${state.players[state.activePlayer].name}.`);
-      } else if (type === "deed") {
-        const deed = DEEDS.find(d => d.id === val);
-        const owner = state.owners[deed.id];
-        if (owner === undefined) {
-          if (player.balance >= deed.price) {
-            player.balance -= deed.price;
-            state.owners[deed.id] = pIdx;
-            state.levels[deed.id] = 1;
-            logMsg(`${player.name} bought ${deed.name} for $${deed.price} (Level 1).`);
-          } else {
-            logMsg(`${player.name} cannot afford ${deed.name} ($${deed.price}).`);
-          }
-        } else if (owner === pIdx) {
-          const nextLvl = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          state.levels[deed.id] = nextLvl;
-          logMsg(`${player.name} raised ${deed.name} to Level ${nextLvl}.`);
-        } else {
-          const lvl = Math.min(5, Math.max(1, state.levels[deed.id] || 1));
-          const rent = deed.rents[lvl - 1];
-          player.balance -= rent;
-          state.players[owner].balance += rent;
-          state.levels[deed.id] = Math.min(5, lvl + 1);
-          logMsg(`${player.name} paid $${rent} rent on ${deed.name} to ${state.players[owner].name} (now L${state.levels[deed.id]}).`);
+        for (var j = 0; j < DEEDS.length; j++) {
+          sel.add(new Option(DEEDS[j].name + " ($" + DEEDS[j].price + ")", "DEED:" + DEEDS[j].id));
         }
       } else {
-        const ev = EVENTS.find(e => e.id === val);
-        if (ev.type === "cash") {
-          player.balance += ev.delta;
-          logMsg(`Event: ${ev.label} applied to ${player.name}.`);
-        } else if (ev.type === "jail") {
-          player.inJail = true;
-          logMsg(`Event: ${player.name} sent to Jail.`);
-        } else if (ev.type === "rent") {
-          Object.keys(state.owners).forEach(deedId => {
-            if (state.owners[deedId] === pIdx) {
-              const cur = state.levels[deedId] || 1;
-              state.levels[deedId] = Math.min(5, Math.max(1, cur + ev.delta));
-            }
-          });
-          logMsg(`Event: ${ev.label} for ${player.name}.`);
+        for (var k = 0; k < EVENTS.length; k++) {
+          sel.add(new Option(EVENTS[k].title, "EVENT:" + EVENTS[k].id));
         }
       }
-      saveState();
-      render();
     }
 
-    function startAuction() {
-      auction = { active: true, bid: 20, bidder: null };
-      document.getElementById("bidBtn").disabled = false;
-      document.getElementById("auctionStatus").textContent = "Auction open: $20";
-      logMsg("Auction started at $20.");
+    function triggerManualScan() {
+      var val = document.getElementById("manualTarget").value;
+      if (val) handleDecodedCard(val);
     }
 
-    function bidAuction() {
-      if (!auction.active) return;
-      auction.bid += 20;
-      auction.bidder = state.activePlayer;
-      document.getElementById("auctionStatus").textContent = `Bid $${auction.bid} by P${auction.bidder + 1}`;
-    }
-
-    function finishAuction() {
-      if (!auction.active) return;
-      const deedId = document.getElementById("cardTarget").value;
-      const deed = DEEDS.find(d => d.id === deedId) || DEEDS[0];
-      if (auction.bidder !== null) {
-        const buyer = state.players[auction.bidder];
-        buyer.balance -= auction.bid;
-        state.owners[deed.id] = auction.bidder;
-        state.levels[deed.id] = 1;
-        logMsg(`${buyer.name} won ${deed.name} at auction for $${auction.bid}.`);
+    function renderDeedCard(d) {
+      var owner = state.owners[d.id];
+      var sub;
+      if (owner === undefined) {
+        sub = "Unowned • Price $" + d.price + " (Level 1: $" + d.rents[0] + ")";
+      } else {
+        var lvl = state.levels[d.id] || 1;
+        sub = "Player " + (owner + 1) + " • Level " + lvl + " ($" + d.rents[lvl - 1] + ")";
       }
-      auction = { active: false, bid: 0, bidder: null };
-      document.getElementById("bidBtn").disabled = true;
-      document.getElementById("auctionStatus").textContent = "No auction";
-      saveState();
-      render();
-    }
-
-    function nextTurn() {
-      state.activePlayer = (state.activePlayer + 1) % state.players.length;
-      saveState();
-      render();
+      return '<div class="deed-card" style="border-left-color:' + d.color + ';">' +
+        '<div class="deed-title">' + d.name + '</div>' +
+        '<div class="deed-sub">' + sub + '</div>' +
+      '</div>';
     }
 
     function render() {
-      const pEl = document.getElementById("players");
-      pEl.innerHTML = state.players.map((p, i) => `
-        <div class="player ${i === state.activePlayer ? "active" : ""}" onclick="state.activePlayer=${i};saveState();render();">
-          <div><strong>${p.name}</strong> ${p.inJail ? "• JAIL" : ""}</div>
-          <div class="bal">$${p.balance}</div>
-        </div>
-      `).join("");
+      if (!state) return;
+      var balEl = document.getElementById("playerBalances");
+      var bHtml = "";
+      for (var i = 0; i < state.players.length; i++) {
+        var p = state.players[i];
+        bHtml += '<div class="p-bal-card"><div><strong>' + p.name + '</strong>' +
+          (p.inJail ? ' <span class="muted">• Jail</span>' : '') +
+          '</div><div class="p-bal-num">$' + p.balance + '</div></div>';
+      }
+      balEl.innerHTML = bHtml;
 
-      const dEl = document.getElementById("deeds");
-      dEl.innerHTML = DEEDS.map(d => {
-        const owner = state.owners[d.id];
-        const lvl = state.levels[d.id] || 1;
-        return `
-          <div class="deed" style="border-left-color:${d.color};">
-            <strong>${d.name}</strong><br/>
-            <span class="muted">${owner === undefined ? "Unowned ($" + d.price + ")" : "P" + (owner + 1) + " • L" + lvl + " ($" + d.rents[lvl - 1] + ")"}</span>
-          </div>
-        `;
-      }).join("");
+      var cont = document.getElementById("deedsContainer");
+      var html = "";
+      for (var pIdx = 0; pIdx < state.players.length; pIdx++) {
+        var ownedHtml = "";
+        for (var j = 0; j < DEEDS.length; j++) {
+          if (state.owners[DEEDS[j].id] === pIdx) ownedHtml += renderDeedCard(DEEDS[j]);
+        }
+        html += '<div class="deed-section"><div class="deed-section-title">' + state.players[pIdx].name + ' Properties</div>' +
+          '<div class="deeds-grid">' + (ownedHtml || '<div class="muted">No properties owned yet.</div>') + '</div></div>';
+      }
+
+      var unownedHtml = "";
+      for (var k = 0; k < DEEDS.length; k++) {
+        if (state.owners[DEEDS[k].id] === undefined) unownedHtml += renderDeedCard(DEEDS[k]);
+      }
+      html += '<div class="deed-section"><div class="deed-section-title" style="color:#94a3b8;">Unowned Properties</div>' +
+        '<div class="deeds-grid">' + (unownedHtml || '<div class="muted">All properties are owned.</div>') + '</div></div>';
+      cont.innerHTML = html;
 
       document.getElementById("log").innerHTML = state.logs.join("<br/>");
-      syncCardOptions();
+      syncManualOptions();
     }
 
-    render();
     loadCameras();
   </script>
 </body>
