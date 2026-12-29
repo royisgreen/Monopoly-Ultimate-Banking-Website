@@ -20,7 +20,7 @@
 <body>
   <div class="toolbar">
     <div>
-      <strong>Monopoly Ultimate Banking • Printable QR Labels (32 Cards)</strong><br />
+      <strong>Monopoly Ultimate Banking • Printable QR Labels</strong><br />
       <span style="font-size:12px; color:#d1d5db;">Print at 100% scale on matte sticker paper.</span>
     </div>
     <button onclick="window.print()">Print / Save as PDF</button>
@@ -29,7 +29,7 @@
   <div id="banks" class="grid"></div>
   <div class="section-title">Title Deed Cards (22)</div>
   <div id="deeds" class="grid"></div>
-  <div class="section-title">Event Cards (6)</div>
+  <div class="section-title">Event Cards (21 from deck)</div>
   <div id="events" class="grid"></div>
   <script>
     var BANKS = [
@@ -50,26 +50,29 @@
       { label: "Park Place", code: "DEED:park" }, { label: "Boardwalk", code: "DEED:boardwalk" }
     ];
     var EVENTS = [
-      { label: "Market Boom (+$200)", code: "EVENT:boom" }, { label: "Neighborhood Tax (-$150)", code: "EVENT:tax" },
-      { label: "Go to Jail", code: "EVENT:jail" }, { label: "Bail Out / Fee (-$100)", code: "EVENT:bail" },
-      { label: "Property Boom (+1 Lvl)", code: "EVENT:rentUp" }, { label: "Market Dip (-1 Lvl)", code: "EVENT:rentDown" }
+      { label: "Total Gridlock", code: "EVENT:gridlock" }, { label: "House Party", code: "EVENT:house_party" },
+      { label: "It's a Boy!", code: "EVENT:its_a_boy" }, { label: "Rover's Revenge", code: "EVENT:rovers_revenge" },
+      { label: "Demolished", code: "EVENT:demolished" }, { label: "Tornado Alley", code: "EVENT:tornado_alley" },
+      { label: "Wibble Wobble", code: "EVENT:wibble_wobble" }, { label: "Love Is in the Air", code: "EVENT:love_in_air" },
+      { label: "Stargazing", code: "EVENT:stargazing" }, { label: "Crime Down", code: "EVENT:crime_down" },
+      { label: "On the Map", code: "EVENT:on_the_map" }, { label: "Eww! What Is That Smell?", code: "EVENT:eww_smell" },
+      { label: "Tis the Season", code: "EVENT:tis_season" }, { label: "Boom Town", code: "EVENT:boom_town" },
+      { label: "Stop the Presses", code: "EVENT:stop_presses" }, { label: "Deal of the Week", code: "EVENT:deal_week" },
+      { label: "In the Money", code: "EVENT:in_the_money" }, { label: "Haunted House", code: "EVENT:haunted_house" },
+      { label: "On the Run", code: "EVENT:on_the_run" }, { label: "Highway Tax", code: "EVENT:highway_tax" },
+      { label: "Pick Your Own", code: "EVENT:pick_your_own" }
     ];
     function renderGroup(id, items) {
       var el = document.getElementById(id);
       for (var i = 0; i < items.length; i++) {
-        var it = items[i];
-        var card = document.createElement("div");
+        var it = items[i], card = document.createElement("div");
         card.className = "label";
-        card.innerHTML =
-          '<img alt="' + it.code + '" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(it.code) + '" />' +
-          '<div class="name">' + it.label + '</div>' +
-          '<div class="code">' + it.code + '</div>';
+        card.innerHTML = '<img alt="' + it.code + '" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(it.code) + '" />' +
+          '<div class="name">' + it.label + '</div><div class="code">' + it.code + '</div>';
         el.appendChild(card);
       }
     }
-    renderGroup("banks", BANKS);
-    renderGroup("deeds", DEEDS);
-    renderGroup("events", EVENTS);
+    renderGroup("banks", BANKS); renderGroup("deeds", DEEDS); renderGroup("events", EVENTS);
   </script>
 </body>
 </html>
