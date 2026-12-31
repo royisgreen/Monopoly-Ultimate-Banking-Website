@@ -11,7 +11,7 @@
       --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444; --text: #f8fafc; --muted: #94a3b8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px; overflow-x: hidden; }
     .topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--panel); padding: 12px 16px; border-radius: 12px; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 12px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
@@ -21,16 +21,17 @@
     #overlayCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
     .debug-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(11,18,32,0.85); border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; font-family: monospace; font-size: 12px; color: #38bdf8; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
-    button, select { border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
+    button, select, input { border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
     button { background: #2563eb; color: #fff; cursor: pointer; }
     button.secondary { background: #334155; }
     button.warn { background: var(--warn); color: #0f172a; }
     button.danger { background: var(--danger); }
     button.ok { background: var(--ok); color: #0f172a; }
-    select { background: var(--card); color: var(--text); border: 1px solid #334155; max-width: 100%; }
-    .player-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    select, input[type="text"] { background: var(--card); color: var(--text); border: 1px solid #334155; max-width: 100%; }
+    input[type="text"] { width: 100%; font-weight: 500; }
+    .player-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
     .p-bal-card { background: var(--card); border-radius: 10px; padding: 10px 12px; border: 1px solid #263554; }
-    .p-bal-card.bankrupt { opacity: 0.5; border-color: var(--danger); }
+    .p-bal-card.bankrupt { opacity: 0.7; border-color: var(--danger); }
     .p-bal-num { font-size: 20px; font-weight: 700; color: var(--ok); }
     .deed-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid #263554; }
     .deed-section-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--accent); }
@@ -40,9 +41,23 @@
     .deed-sub { font-size: 14px; color: #cbd5e1; }
     .log { font-family: monospace; font-size: 12px; max-height: 200px; overflow: auto; background: #070c16; padding: 10px; border-radius: 8px; color: #cbd5e1; }
     .muted { color: var(--muted); font-size: 13px; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(5,10,20,0.82); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+
+    /* Animated Undo Banner */
+    .undo-banner {
+      position: fixed; top: -80px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; border: 2px solid var(--warn); color: #fef3c7;
+      padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      z-index: 300; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      transition: top 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      opacity: 0; pointer-events: none; max-width: 92vw; text-align: center;
+    }
+    .undo-banner.show { top: 14px; opacity: 1; }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(5,10,20,0.84); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 150; }
     .modal-backdrop.open { display: flex; }
-    .modal { background: var(--panel); border: 2px solid #334155; border-radius: 16px; padding: 20px; width: 100%; max-width: 500px; text-align: center; }
+    .modal { background: var(--panel); border: 2px solid #334155; border-radius: 16px; padding: 20px; width: 100%; max-width: 520px; text-align: center; max-height: 92vh; overflow-y: auto; }
+    .modal.debt-modal { max-width: 640px; border-color: var(--danger); }
     .modal h2 { margin: 0 0 8px; font-size: 22px; }
     .modal p { margin: 6px 0 12px; color: #cbd5e1; font-size: 15px; line-height: 1.45; }
     .modal-actions { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
@@ -50,9 +65,40 @@
     .btn-deny-small { background: var(--danger); color: #fff; font-size: 13px; padding: 10px 14px; flex: 1; min-width: 85px; }
     .pending-banner { background: #1e3a5f; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; display: none; }
     .pending-banner.show { display: block; }
+
+    /* Nicknames */
+    .nick-grid { display: grid; gap: 10px; text-align: left; margin-top: 10px; }
+    .nick-row label { display: block; font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+
+    /* Debt UI */
+    .debt-diff { font-size: 46px; font-weight: 900; color: var(--danger); margin: 4px 0 2px; line-height: 1.05; }
+    .debt-diff.cleared { color: var(--ok); }
+    .debt-sub { font-size: 14px; color: #cbd5e1; margin-bottom: 14px; }
+    .debt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+    @media (max-width: 560px) { .debt-cols { grid-template-columns: 1fr; } }
+    .debt-box { background: #0b1220; border: 1px solid #263554; border-radius: 10px; padding: 10px; min-height: 120px; max-height: 220px; overflow-y: auto; }
+    .debt-box-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .debt-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--card); border-left: 5px solid var(--accent); border-radius: 6px; padding: 7px 9px; margin-bottom: 6px; font-size: 13px; }
+    .debt-item button { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+
+    /* Money Rain */
+    #moneyRain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 140; display: none; }
+    #moneyRain.active { display: block; }
+    .bill {
+      position: fixed; top: -60px; font-size: 32px; user-select: none;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-60px) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(115vh) rotate(540deg); opacity: 0.15; }
+    }
   </style>
 </head>
 <body>
+  <div id="undoBanner" class="undo-banner"></div>
+  <div id="moneyRain"></div>
+
   <div class="topbar">
     <div>
       <strong style="font-size:18px;">Monopoly Ultimate Banking</strong>
@@ -61,7 +107,7 @@
     <div class="row" style="margin-top:0;">
       <button id="muteBtn" class="secondary" onclick="toggleMute()">Sound: ON</button>
       <button class="secondary" onclick="undoLastTx()">Undo Last</button>
-      <button class="warn" onclick="openStandingsModal()">Standings / End Game</button>
+      <button class="warn" onclick="openStandingsModal(false)">Standings</button>
       <button class="danger" onclick="openSetupModal()">New Game / Reset</button>
     </div>
   </div>
@@ -114,18 +160,56 @@
     </div>
   </div>
 
+  <!-- Setup Step 1: Player Count -->
   <div id="setupModal" class="modal-backdrop open">
     <div class="modal">
       <h2>How many players?</h2>
       <p>Every refresh starts a fresh game. Choose how many players are playing:</p>
       <div class="modal-actions">
-        <button class="ok" onclick="initGame(2)">2 Players</button>
-        <button class="ok" onclick="initGame(3)">3 Players</button>
-        <button class="ok" onclick="initGame(4)">4 Players</button>
+        <button class="ok" onclick="openNicknameModal(2)">2 Players</button>
+        <button class="ok" onclick="openNicknameModal(3)">3 Players</button>
+        <button class="ok" onclick="openNicknameModal(4)">4 Players</button>
       </div>
     </div>
   </div>
 
+  <!-- Setup Step 2: Nicknames -->
+  <div id="nicknameModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Enter Player Nicknames</h2>
+      <p>Leave blank to use default names.</p>
+      <div id="nickFields" class="nick-grid"></div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="backToCountModal()">Back</button>
+        <button class="btn-approve-big" onclick="confirmNicknamesAndStart()">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debt Resolution Modal -->
+  <div id="debtModal" class="modal-backdrop">
+    <div class="modal debt-modal">
+      <h2 id="debtTitle">In Debt!</h2>
+      <div id="debtDiff" class="debt-diff">-$0</div>
+      <div id="debtSub" class="debt-sub">Difference remaining • Scan properties to transfer</div>
+      <div class="debt-cols">
+        <div class="debt-box">
+          <div class="debt-box-title">Properties Owned (Scan or Tap)</div>
+          <div id="debtOwnedList"></div>
+        </div>
+        <div class="debt-box">
+          <div id="debtTransferredTitle" class="debt-box-title">Transferred</div>
+          <div id="debtTransferredList"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-deny-small" onclick="cancelDebt()">Cancel</button>
+        <button id="debtFinishBtn" class="btn-approve-big" onclick="finishDebt()">Confirm Debt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Card / Action Modal -->
   <div id="cardModal" class="modal-backdrop">
     <div class="modal">
       <h2 id="modalTitle">Card</h2>
@@ -139,29 +223,36 @@
     var START_BALANCE = 1500;
     var TOKENS = ["Car", "Helicopter", "Boat", "Airplane"];
     var DEEDS = [
-      { id: "med", name: "Mediterranean Ave", color: "brown", hex: "#8b4513", price: 60, rents: [70, 130, 220, 370, 750] },
-      { id: "baltic", name: "Baltic Ave", color: "brown", hex: "#8b4513", price: 60, rents: [70, 130, 220, 370, 750] },
-      { id: "oriental", name: "Oriental Ave", color: "lblue", hex: "#38bdf8", price: 100, rents: [80, 140, 240, 410, 800] },
-      { id: "vermont", name: "Vermont Ave", color: "lblue", hex: "#38bdf8", price: 100, rents: [80, 140, 240, 410, 800] },
-      { id: "connecticut", name: "Connecticut Ave", color: "lblue", hex: "#38bdf8", price: 120, rents: [100, 160, 260, 440, 860] },
-      { id: "stcharles", name: "St. Charles Pl", color: "pink", hex: "#ec4899", price: 140, rents: [110, 180, 290, 460, 900] },
-      { id: "states", name: "States Ave", color: "pink", hex: "#ec4899", price: 140, rents: [110, 180, 290, 460, 900] },
-      { id: "virginia", name: "Virginia Ave", color: "pink", hex: "#ec4899", price: 160, rents: [130, 200, 310, 490, 980] },
-      { id: "stjames", name: "St. James Pl", color: "orange", hex: "#f97316", price: 180, rents: [140, 210, 330, 520, 1000] },
-      { id: "tennessee", name: "Tennessee Ave", color: "orange", hex: "#f97316", price: 180, rents: [140, 210, 330, 520, 1000] },
-      { id: "newyork", name: "New York Ave", color: "orange", hex: "#f97316", price: 200, rents: [160, 230, 350, 550, 1100] },
-      { id: "kentucky", name: "Kentucky Ave", color: "red", hex: "#ef4444", price: 220, rents: [170, 250, 380, 580, 1160] },
-      { id: "indiana", name: "Indiana Ave", color: "red", hex: "#ef4444", price: 220, rents: [170, 250, 380, 580, 1160] },
-      { id: "illinois", name: "Illinois Ave", color: "red", hex: "#ef4444", price: 240, rents: [190, 270, 400, 610, 1200] },
-      { id: "atlantic", name: "Atlantic Ave", color: "yellow", hex: "#eab308", price: 260, rents: [200, 280, 420, 640, 1300] },
-      { id: "ventnor", name: "Ventnor Ave", color: "yellow", hex: "#eab308", price: 260, rents: [200, 280, 420, 640, 1300] },
-      { id: "marvin", name: "Marvin Gardens", color: "yellow", hex: "#eab308", price: 280, rents: [220, 300, 440, 670, 1340] },
-      { id: "pacific", name: "Pacific Ave", color: "green", hex: "#22c55e", price: 300, rents: [230, 320, 460, 700, 1400] },
-      { id: "ncarolina", name: "N. Carolina Ave", color: "green", hex: "#22c55e", price: 300, rents: [230, 320, 460, 700, 1400] },
-      { id: "penn", name: "Pennsylvania Ave", color: "green", hex: "#22c55e", price: 320, rents: [250, 340, 480, 730, 1440] },
-      { id: "park", name: "Park Place", color: "dblue", hex: "#3b82f6", price: 350, rents: [270, 360, 510, 740, 1500] },
-      { id: "boardwalk", name: "Boardwalk", color: "dblue", hex: "#3b82f6", price: 400, rents: [300, 400, 560, 810, 1600] }
+      { id: "med", name: "Mediterranean Ave", color: "brown", hex: "#8b4513", price: 60, side: 1, rents: [70, 130, 220, 370, 750] },
+      { id: "baltic", name: "Baltic Ave", color: "brown", hex: "#8b4513", price: 60, side: 1, rents: [70, 130, 220, 370, 750] },
+      { id: "oriental", name: "Oriental Ave", color: "lblue", hex: "#38bdf8", price: 100, side: 1, rents: [80, 140, 240, 410, 800] },
+      { id: "vermont", name: "Vermont Ave", color: "lblue", hex: "#38bdf8", price: 100, side: 1, rents: [80, 140, 240, 410, 800] },
+      { id: "connecticut", name: "Connecticut Ave", color: "lblue", hex: "#38bdf8", price: 120, side: 1, rents: [100, 160, 260, 440, 860] },
+      { id: "stcharles", name: "St. Charles Pl", color: "pink", hex: "#ec4899", price: 140, side: 2, rents: [110, 180, 290, 460, 900] },
+      { id: "states", name: "States Ave", color: "pink", hex: "#ec4899", price: 140, side: 2, rents: [110, 180, 290, 460, 900] },
+      { id: "virginia", name: "Virginia Ave", color: "pink", hex: "#ec4899", price: 160, side: 2, rents: [130, 200, 310, 490, 980] },
+      { id: "stjames", name: "St. James Pl", color: "orange", hex: "#f97316", price: 180, side: 2, rents: [140, 210, 330, 520, 1000] },
+      { id: "tennessee", name: "Tennessee Ave", color: "orange", hex: "#f97316", price: 180, side: 2, rents: [140, 210, 330, 520, 1000] },
+      { id: "newyork", name: "New York Ave", color: "orange", hex: "#f97316", price: 200, side: 2, rents: [160, 230, 350, 550, 1100] },
+      { id: "kentucky", name: "Kentucky Ave", color: "red", hex: "#ef4444", price: 220, side: 3, rents: [170, 250, 380, 580, 1160] },
+      { id: "indiana", name: "Indiana Ave", color: "red", hex: "#ef4444", price: 220, side: 3, rents: [170, 250, 380, 580, 1160] },
+      { id: "illinois", name: "Illinois Ave", color: "red", hex: "#ef4444", price: 240, side: 3, rents: [190, 270, 400, 610, 1200] },
+      { id: "atlantic", name: "Atlantic Ave", color: "yellow", hex: "#eab308", price: 260, side: 3, rents: [200, 280, 420, 640, 1300] },
+      { id: "ventnor", name: "Ventnor Ave", color: "yellow", hex: "#eab308", price: 260, side: 3, rents: [200, 280, 420, 640, 1300] },
+      { id: "marvin", name: "Marvin Gardens", color: "yellow", hex: "#eab308", price: 280, side: 3, rents: [220, 300, 440, 670, 1340] },
+      { id: "pacific", name: "Pacific Ave", color: "green", hex: "#22c55e", price: 300, side: 4, rents: [230, 320, 460, 700, 1400] },
+      { id: "ncarolina", name: "N. Carolina Ave", color: "green", hex: "#22c55e", price: 300, side: 4, rents: [230, 320, 460, 700, 1400] },
+      { id: "penn", name: "Pennsylvania Ave", color: "green", hex: "#22c55e", price: 320, side: 4, rents: [250, 340, 480, 730, 1440] },
+      { id: "park", name: "Park Place", color: "dblue", hex: "#3b82f6", price: 350, side: 4, rents: [270, 360, 510, 740, 1500] },
+      { id: "boardwalk", name: "Boardwalk", color: "dblue", hex: "#3b82f6", price: 400, side: 4, rents: [300, 400, 560, 810, 1600] }
     ];
+
+    var BOARD_SIDES = {
+      med: 1, baltic: 1, oriental: 1, vermont: 1, connecticut: 1,
+      stcharles: 2, states: 2, virginia: 2, stjames: 2, tennessee: 2, newyork: 2,
+      kentucky: 3, indiana: 3, illinois: 3, atlantic: 3, ventnor: 3, marvin: 3,
+      pacific: 4, ncarolina: 4, penn: 4, park: 4, boardwalk: 4
+    };
 
     var EVENTS = [
       { id: "gridlock", title: "Total Gridlock", desc: "All players move to Free Parking (no GO; Jail stays).", action: "Approve to apply immediately.", kind: "gridlock" },
@@ -170,14 +261,14 @@
       { id: "rovers_revenge", title: "Rover's Revenge", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
       { id: "demolished", title: "Demolished", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
       { id: "tornado_alley", title: "Tornado Alley", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
-      { id: "wibble_wobble", title: "Wibble Wobble", desc: "Two players collect $200 each.", action: "Approve, then scan Player 1 & Player 2 Bank cards.", kind: "pair_200" },
-      { id: "love_in_air", title: "Love Is in the Air", desc: "Two players collect $200 each.", action: "Approve, then scan Player 1 & Player 2 Bank cards.", kind: "pair_200" },
+      { id: "wibble_wobble", title: "Wibble Wobble", desc: "Two players collect $200 each.", action: "Approve, then scan first & second Bank cards.", kind: "pair_200" },
+      { id: "love_in_air", title: "Love Is in the Air", desc: "Two players collect $200 each.", action: "Approve, then scan first & second Bank cards.", kind: "pair_200" },
       { id: "stargazing", title: "Stargazing", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
       { id: "crime_down", title: "Crime Down", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
       { id: "on_the_map", title: "On the Map", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
-      { id: "what_a_ride", title: "What a Ride!", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
+      { id: "what_a_ride", title: "What a Ride!", desc: "Rent level jumps +1 for that side of the board.", action: "Approve, then scan one of your property cards.", kind: "side_shift", delta: 1 },
       { id: "grand_designs", title: "Grand Designs", desc: "One of your properties jumps to Level 5.", action: "Approve, then scan one of your property cards.", kind: "set_five" },
-      { id: "eww_smell", title: "Eww! What Is That Smell?", desc: "Color set rent drops -1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: -1 },
+      { id: "eww_smell", title: "Eww! What Is That Smell?", desc: "Rent level drops -1 for that side of the board.", action: "Approve, then scan one of your property cards.", kind: "side_shift", delta: -1 },
       { id: "tis_season", title: "'Tis the Season", desc: "Color set rent drops -1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: -1 },
       { id: "boom_town", title: "Boom Town", desc: "Move to any property to buy, auction, or +1.", action: "Approve, then scan a property card.", kind: "move_property" },
       { id: "stop_presses", title: "Stop the Presses", desc: "Move to any property to buy, auction, or +1.", action: "Approve, then scan a property card.", kind: "move_property" },
@@ -189,123 +280,130 @@
       { id: "pick_your_own", title: "Pick Your Own", desc: "Send another player to Jail.", action: "Approve, then scan target player's Bank card.", kind: "jail_player" }
     ];
 
-    /* Optional overrides: drop real audio files in an audio/ folder to replace synth cues */
-    var SOUND_FILES = {
-      startup: "",
-      reset: "",
-      playerSelect: "",
-      back: "",
-      buy: "",
-      rent: "",
-      goBonus: "",
-      auctionBid: ""
-    };
-
+    var SOUND_FILES = { startup: "", reset: "", playerSelect: "", back: "", buy: "", rent: "", goBonus: "", auctionBid: "" };
     var audioCtx = null, isMuted = false;
     function ensureAudio() {
       if (isMuted) return null;
-      if (!audioCtx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
+      if (!audioCtx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
     }
-    function toggleMute() {
-      isMuted = !isMuted;
-      document.getElementById("muteBtn").textContent = isMuted ? "Sound: OFF" : "Sound: ON";
-      if (!isMuted) playCue("back");
-    }
+    function toggleMute() { isMuted = !isMuted; document.getElementById("muteBtn").textContent = isMuted ? "Sound: OFF" : "Sound: ON"; if (!isMuted) playCue("back"); }
     function tone(freq, dur, delay, type, vol) {
-      var ctx = ensureAudio();
-      if (!ctx) return;
-      var t = ctx.currentTime + (delay || 0);
-      var osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = type || "triangle";
-      osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(vol || 0.11, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(t); osc.stop(t + dur);
+      var ctx = ensureAudio(); if (!ctx) return;
+      var t = ctx.currentTime + (delay || 0), osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type || "triangle"; osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol || 0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + dur);
     }
     function playCue(key, pIdx) {
       if (isMuted) return;
       var file = SOUND_FILES[key];
-      if (file) {
-        var clip = new Audio(file);
-        clip.play().catch(function() {});
-        return;
-      }
-      if (key === "startup") {
-        tone(523, 0.09, 0, "square"); tone(659, 0.09, 0.09, "square"); tone(784, 0.16, 0.18, "square");
-      } else if (key === "reset") {
-        tone(659, 0.08, 0, "triangle"); tone(523, 0.08, 0.08, "triangle"); tone(392, 0.16, 0.16, "triangle");
-      } else if (key === "playerSelect") {
-        tone(880, 0.08, 0, "sine", 0.13);
-      } else if (key === "back") {
-        tone(440, 0.07, 0, "sine", 0.09);
-      } else if (key === "token") {
+      if (file) { var clip = new Audio(file); clip.play().catch(function() {}); return; }
+      if (key === "startup") { tone(523, 0.09, 0, "square"); tone(659, 0.09, 0.09, "square"); tone(784, 0.16, 0.18, "square"); }
+      else if (key === "reset") { tone(659, 0.08, 0, "triangle"); tone(523, 0.08, 0.08, "triangle"); tone(392, 0.16, 0.16, "triangle"); }
+      else if (key === "playerSelect") { tone(880, 0.08, 0, "sine", 0.13); }
+      else if (key === "back") { tone(440, 0.07, 0, "sine", 0.09); }
+      else if (key === "token") {
         var idx = (pIdx || 0) % 4;
         if (idx === 0) { tone(330, 0.1, 0, "sawtooth", 0.09); tone(440, 0.12, 0.1, "sawtooth", 0.09); }
         else if (idx === 1) { tone(520, 0.06, 0, "square", 0.08); tone(580, 0.06, 0.06, "square", 0.08); tone(640, 0.12, 0.12, "square", 0.08); }
         else if (idx === 2) { tone(392, 0.12, 0, "triangle", 0.11); tone(523, 0.16, 0.12, "triangle", 0.11); }
         else { tone(660, 0.08, 0, "sine", 0.12); tone(990, 0.14, 0.08, "sine", 0.12); }
-      } else if (key === "buy") {
-        tone(587, 0.07, 0, "triangle"); tone(880, 0.14, 0.07, "triangle");
-      } else if (key === "levelUp") {
-        tone(660, 0.06, 0, "sine"); tone(880, 0.06, 0.07, "sine"); tone(1174, 0.14, 0.14, "sine");
-      } else if (key === "rent") {
-        tone(392, 0.09, 0, "sawtooth", 0.09); tone(293, 0.14, 0.09, "sawtooth", 0.09);
-      } else if (key === "goBonus") {
-        tone(784, 0.07, 0, "triangle"); tone(1046, 0.08, 0.07, "triangle"); tone(1318, 0.18, 0.15, "triangle");
-      } else if (key === "auctionBid") {
-        tone(740, 0.07, 0, "square", 0.09);
-      } else if (key === "swap") {
-        tone(523, 0.07, 0, "triangle"); tone(392, 0.07, 0.08, "triangle"); tone(523, 0.1, 0.16, "triangle");
-      } else if (key === "event_gridlock") {
-        tone(300, 0.16, 0, "sawtooth", 0.1); tone(220, 0.22, 0.16, "sawtooth", 0.1);
-      } else if (key === "event_highway_tax") {
-        tone(261, 0.12, 0, "square", 0.09); tone(220, 0.16, 0.12, "square", 0.09);
-      } else if (key === "event_pick_your_own") {
-        tone(622, 0.09, 0, "square", 0.09); tone(466, 0.16, 0.09, "square", 0.09);
-      } else if (key === "event_on_the_run") {
-        tone(700, 0.07, 0, "triangle"); tone(900, 0.07, 0.08, "triangle"); tone(700, 0.12, 0.16, "triangle");
-      } else if (key === "event_wibble_wobble" || key === "event_love_in_air") {
-        tone(600, 0.08, 0, "sine"); tone(750, 0.08, 0.09, "sine"); tone(900, 0.14, 0.18, "sine");
-      } else if (key === "event_grand_designs") {
-        tone(523, 0.07, 0, "triangle"); tone(659, 0.07, 0.07, "triangle"); tone(784, 0.07, 0.14, "triangle"); tone(1046, 0.2, 0.21, "triangle");
-      } else if (key === "event_eww_smell" || key === "event_tis_season") {
-        tone(311, 0.12, 0, "sawtooth", 0.09); tone(233, 0.18, 0.12, "sawtooth", 0.09);
-      } else {
-        tone(600, 0.08, 0, "triangle"); tone(780, 0.1, 0.08, "triangle");
-      }
+      } else if (key === "buy") { tone(587, 0.07, 0, "triangle"); tone(880, 0.14, 0.07, "triangle"); }
+      else if (key === "levelUp") { tone(660, 0.06, 0, "sine"); tone(880, 0.06, 0.07, "sine"); tone(1174, 0.14, 0.14, "sine"); }
+      else if (key === "rent") { tone(392, 0.09, 0, "sawtooth", 0.09); tone(293, 0.14, 0.09, "sawtooth", 0.09); }
+      else if (key === "goBonus") { tone(784, 0.07, 0, "triangle"); tone(1046, 0.08, 0.07, "triangle"); tone(1318, 0.18, 0.15, "triangle"); }
+      else if (key === "bankrupt") { tone(392, 0.18, 0, "sawtooth", 0.12); tone(330, 0.18, 0.18, "sawtooth", 0.12); tone(261, 0.25, 0.36, "sawtooth", 0.12); tone(196, 0.45, 0.62, "sawtooth", 0.12); }
+      else if (key === "auctionBid") { tone(740, 0.07, 0, "square", 0.09); }
+      else if (key === "swap") { tone(523, 0.07, 0, "triangle"); tone(392, 0.07, 0.08, "triangle"); tone(523, 0.1, 0.16, "triangle"); }
+      else { tone(600, 0.08, 0, "triangle"); tone(780, 0.1, 0.08, "triangle"); }
     }
-    function playRepeat(key, times) {
-      for (var i = 0; i < times; i++) {
-        (function(step) { setTimeout(function() { playCue(key); }, step * 240); })(i);
-      }
+    function playRepeat(key, times) { for (var i = 0; i < times; i++) { (function(step) { setTimeout(function() { playCue(key); }, step * 240); })(i); } }
+
+    var state = null, undoStack = [], undoBannerTimer = null;
+    var pendingPlayerCount = 2;
+    var debtSession = null;
+    var stream = null, scanTimer = null, lastRawCode = "", lastScanTime = 0, pending = null, auctionBid = 20;
+
+    function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+    function pushUndo(label) {
+      if (!state) return;
+      undoStack.push({ snapshot: cloneObj(state), label: label || "last action" });
+      if (undoStack.length > 50) undoStack.shift();
     }
-
-    var state = null, lastSnapshot = null, stream = null, scanTimer = null, lastRawCode = "", lastScanTime = 0, pending = null, auctionBid = 20;
-
-    function cloneState(s) { return JSON.parse(JSON.stringify(s)); }
-    function saveSnapshot() { if (state) lastSnapshot = cloneState(state); }
+    function showUndoBanner(text) {
+      var el = document.getElementById("undoBanner");
+      el.textContent = "↩ Undid: " + text;
+      el.className = "undo-banner show";
+      if (undoBannerTimer) clearTimeout(undoBannerTimer);
+      undoBannerTimer = setTimeout(function() { el.className = "undo-banner"; }, 3000);
+    }
     function undoLastTx() {
       playCue("back");
-      if (!lastSnapshot) { showModal("Nothing to Undo", "No cancelable transaction is stored.", "", [{ label: "OK", cls: "ok", onClick: closeModal }]); return; }
-      state = cloneState(lastSnapshot); lastSnapshot = null; clearPending();
-      logMsg("Canceled last transaction."); render();
+      stopMoneyRain();
+      if (!undoStack.length) {
+        showUndoBanner("Nothing to undo yet");
+        return;
+      }
+      var entry = undoStack.pop();
+      state = cloneObj(entry.snapshot);
+      debtSession = null;
+      document.getElementById("debtModal").className = "modal-backdrop";
+      closeModal();
+      clearPending();
+      render();
+      showUndoBanner(entry.label);
     }
-    function openSetupModal() { playCue("reset"); document.getElementById("setupModal").className = "modal-backdrop open"; closeModal(); clearPending(); }
-    function initGame(count) {
+
+    function openSetupModal() {
+      playCue("reset"); stopMoneyRain();
+      document.getElementById("setupModal").className = "modal-backdrop open";
+      document.getElementById("nicknameModal").className = "modal-backdrop";
+      document.getElementById("debtModal").className = "modal-backdrop";
+      closeModal(); clearPending();
+    }
+    function openNicknameModal(count) {
+      pendingPlayerCount = count;
       playRepeat("playerSelect", count);
-      var players = [];
-      for (var i = 0; i < count; i++) players.push({ name: "Player " + (i + 1) + " (" + TOKENS[i] + ")", balance: START_BALANCE, inJail: false, bankrupt: false });
-      state = { players: players, owners: {}, levels: {}, setBonusApplied: {}, marathonLeft: 0, logs: ["New " + count + "-player game started ($1,500 each)."] };
-      lastSnapshot = null; pending = null;
+      var wrap = document.getElementById("nickFields");
+      var html = "";
+      for (var i = 0; i < count; i++) {
+        html += '<div class="nick-row"><label for="nick_' + i + '">Player ' + (i + 1) + ' (' + TOKENS[i] + ')</label>' +
+          '<input id="nick_' + i + '" type="text" maxlength="18" placeholder="Player ' + (i + 1) + '" /></div>';
+      }
+      wrap.innerHTML = html;
       document.getElementById("setupModal").className = "modal-backdrop";
+      document.getElementById("nicknameModal").className = "modal-backdrop open";
+    }
+    function backToCountModal() {
+      document.getElementById("nicknameModal").className = "modal-backdrop";
+      document.getElementById("setupModal").className = "modal-backdrop open";
+    }
+    function confirmNicknamesAndStart() {
+      var names = [];
+      for (var i = 0; i < pendingPlayerCount; i++) {
+        var inp = document.getElementById("nick_" + i);
+        var val = inp && inp.value ? inp.value.trim() : "";
+        names.push(val || ("Player " + (i + 1)));
+      }
+      initGame(pendingPlayerCount, names);
+    }
+    function initGame(count, names) {
+      stopMoneyRain();
+      var players = [];
+      for (var i = 0; i < count; i++) {
+        var label = (names && names[i] ? names[i] : ("Player " + (i + 1))) + " (" + TOKENS[i] + ")";
+        players.push({ name: label, balance: START_BALANCE, inJail: false, bankrupt: false });
+      }
+      state = { players: players, owners: {}, levels: {}, setBonusApplied: {}, marathonLeft: 0, gameOver: false, logs: ["New " + count + "-player game started ($1,500 each)."] };
+      undoStack = []; pending = null; debtSession = null;
+      document.getElementById("setupModal").className = "modal-backdrop";
+      document.getElementById("nicknameModal").className = "modal-backdrop";
+      playCue("goBonus");
       render();
     }
+
     function logMsg(msg) { if (!state) return; state.logs.unshift("[" + new Date().toLocaleTimeString() + "] " + msg); if (state.logs.length > 80) state.logs = state.logs.slice(0, 80); render(); }
     function setDebug(t) { document.getElementById("debugBar").textContent = t; }
     function setPending(obj) { pending = obj; var el = document.getElementById("pendingBanner"); el.textContent = obj.prompt; el.className = "pending-banner show"; }
@@ -320,7 +418,7 @@
       }
       document.getElementById("cardModal").className = "modal-backdrop open";
     }
-    function closeModal() { playCue("back"); document.getElementById("cardModal").className = "modal-backdrop"; }
+    function closeModal() { document.getElementById("cardModal").className = "modal-backdrop"; }
     function findById(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
     function findIndexById(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }
     function parseQrPayload(raw) { if (!raw) return null; var p = String(raw).trim().split(":"); return p.length === 2 ? { type: p[0].toUpperCase(), id: p[1], raw: String(raw).trim() } : { type: "UNKNOWN", id: raw, raw: raw }; }
@@ -337,20 +435,13 @@
         }
       }
       var jump = (distinctOwners === 1) ? 2 : 1;
-      for (var j = 0; j < group.length; j++) {
-        var did = group[j].id;
-        state.levels[did] = Math.min(5, (state.levels[did] || 1) + jump);
-      }
+      for (var j = 0; j < group.length; j++) { var did = group[j].id; state.levels[did] = Math.min(5, (state.levels[did] || 1) + jump); }
       state.setBonusApplied[color] = true;
       playRepeat("levelUp", group.length);
       logMsg("Color set completed (" + color + "): rent jumped +" + jump + " level(s).");
     }
 
-    function countOwnedBy(pIdx) {
-      var c = 0;
-      for (var i = 0; i < DEEDS.length; i++) if (state.owners[DEEDS[i].id] === pIdx) c++;
-      return c;
-    }
+    function countOwnedBy(pIdx) { var c = 0; for (var i = 0; i < DEEDS.length; i++) if (state.owners[DEEDS[i].id] === pIdx) c++; return c; }
 
     function computeStandings() {
       var rows = [];
@@ -365,49 +456,185 @@
       return rows;
     }
 
-    function openStandingsModal() {
+    function startMoneyRain() {
+      var wrap = document.getElementById("moneyRain");
+      wrap.innerHTML = "";
+      wrap.className = "active";
+      var icons = ["💵", "💰", "💲", "🤑", "💸"];
+      for (var i = 0; i < 65; i++) {
+        var el = document.createElement("div");
+        el.className = "bill";
+        el.textContent = icons[i % icons.length];
+        el.style.left = Math.random() * 100 + "vw";
+        el.style.animationDuration = (2.4 + Math.random() * 2.8) + "s";
+        el.style.animationDelay = (Math.random() * 1.4) + "s";
+        el.style.fontSize = (24 + Math.random() * 22) + "px";
+        wrap.appendChild(el);
+      }
+    }
+    function stopMoneyRain() {
+      var wrap = document.getElementById("moneyRain");
+      wrap.className = "";
+      wrap.innerHTML = "";
+    }
+
+    function openStandingsModal(isBankruptcy) {
       if (!state) return;
-      playCue("goBonus");
+      if (isBankruptcy) { playCue("bankrupt"); startMoneyRain(); }
+      else { playCue("goBonus"); }
       var rows = computeStandings(), lines = [];
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         lines.push("#" + (i + 1) + " " + r.name + ": $" + r.total + " ($" + r.cash + " cash + $" + r.propVal + " deeds)" + (r.bankrupt ? " [BANKRUPT]" : ""));
       }
-      showModal("Final Wealth Standings", lines.join(" • "), "Winner: " + rows[0].name, [{ label: "Close", cls: "ok", onClick: closeModal }]);
+      showModal(
+        isBankruptcy ? "BANKRUPTCY — GAME OVER!" : "Final Wealth Standings",
+        lines.join(" • "),
+        "Winner: " + rows[0].name,
+        [
+          { label: "New Game", cls: "ok", onClick: function() { stopMoneyRain(); openSetupModal(); } },
+          { label: "Close", cls: "secondary", onClick: function() { stopMoneyRain(); closeModal(); } }
+        ]
+      );
     }
 
-    function checkDebtAndBankruptcy(pIdx, creditorIdx) {
+    /* Interactive Debt Modal */
+    function openDebtModal(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel) {
       var p = state.players[pIdx];
-      if (p.balance >= 0) return;
-      var ownedIds = [];
-      for (var i = 0; i < DEEDS.length; i++) if (state.owners[DEEDS[i].id] === pIdx) ownedIds.push(DEEDS[i].id);
-      if (ownedIds.length > 0) {
-        var d = findById(DEEDS, ownedIds[0]);
-        if (creditorIdx !== undefined && creditorIdx !== null) {
-          state.owners[d.id] = creditorIdx;
-          logMsg(p.name + " surrendered " + d.name + " to Player " + (creditorIdx + 1) + ".");
-        } else {
-          delete state.owners[d.id]; delete state.levels[d.id];
-          logMsg(p.name + " returned " + d.name + " to the Bank.");
+      debtSession = {
+        pIdx: pIdx,
+        creditorIdx: creditorIdx,
+        totalOwed: totalOwed || Math.abs(p.balance),
+        preTxSnapshot: preTxSnapshot,
+        reasonLabel: reasonLabel || "debt",
+        transferred: []
+      };
+      renderDebtModal();
+      document.getElementById("debtModal").className = "modal-backdrop open";
+    }
+    function renderDebtModal() {
+      if (!debtSession) return;
+      var p = state.players[debtSession.pIdx];
+      var diff = p.balance;
+      var targetName = (debtSession.creditorIdx !== null && debtSession.creditorIdx !== undefined)
+        ? state.players[debtSession.creditorIdx].name : "the Bank";
+
+      document.getElementById("debtTitle").textContent = p.name + " is in Debt to " + targetName;
+      var diffEl = document.getElementById("debtDiff");
+      diffEl.textContent = (diff < 0 ? "-$" : "+$") + Math.abs(diff);
+      diffEl.className = "debt-diff" + (diff >= 0 ? " cleared" : "");
+
+      document.getElementById("debtSub").textContent =
+        "Total owed: $" + debtSession.totalOwed + " • " + (diff < 0 ? "Scan properties you want to transfer" : "Debt covered! Tap Confirm Debt");
+      document.getElementById("debtTransferredTitle").textContent = "Transferred to " + targetName;
+
+      var ownedHtml = "", ownedCount = 0;
+      for (var i = 0; i < DEEDS.length; i++) {
+        var d = DEEDS[i];
+        if (state.owners[d.id] === debtSession.pIdx) {
+          ownedCount++;
+          ownedHtml += '<div class="debt-item" style="border-left-color:' + d.hex + ';">' +
+            '<span><strong>' + d.name + '</strong> ($' + d.price + ')</span>' +
+            '<button class="warn" onclick="transferDebtDeed(\'' + d.id + '\')">Transfer</button></div>';
         }
-        p.balance += d.price; render();
-        if (p.balance < 0) checkDebtAndBankruptcy(pIdx, creditorIdx);
+      }
+      document.getElementById("debtOwnedList").innerHTML = ownedHtml || '<div class="muted">No properties left.</div>';
+
+      var trHtml = "";
+      for (var j = 0; j < debtSession.transferred.length; j++) {
+        var td = debtSession.transferred[j];
+        trHtml += '<div class="debt-item" style="border-left-color:' + td.hex + ';">' +
+          '<span><strong>' + td.name + '</strong> ($' + td.price + ')</span>' +
+          '<span style="color:#22c55e; font-weight:700;">✓</span></div>';
+      }
+      document.getElementById("debtTransferredList").innerHTML = trHtml || '<div class="muted">None transferred yet.</div>';
+
+      var finBtn = document.getElementById("debtFinishBtn");
+      if (diff >= 0) {
+        finBtn.textContent = "Confirm Debt Cleared";
+        finBtn.className = "btn-approve-big";
+      } else if (ownedCount === 0) {
+        finBtn.textContent = "Declare BANKRUPTCY";
+        finBtn.className = "btn-deny-small";
+      } else {
+        finBtn.textContent = "Need $" + Math.abs(diff) + " more";
+        finBtn.className = "btn-approve-big";
+      }
+    }
+    function transferDebtDeed(deedId) {
+      if (!debtSession) return;
+      var deed = findById(DEEDS, deedId);
+      if (!deed || state.owners[deed.id] !== debtSession.pIdx) return;
+      var p = state.players[debtSession.pIdx];
+      if (debtSession.creditorIdx !== null && debtSession.creditorIdx !== undefined) {
+        state.owners[deed.id] = debtSession.creditorIdx;
+      } else {
+        delete state.owners[deed.id];
+        delete state.levels[deed.id];
+      }
+      p.balance += deed.price;
+      debtSession.transferred.push({ id: deed.id, name: deed.name, price: deed.price, hex: deed.hex });
+      playCue("swap");
+      render();
+      renderDebtModal();
+    }
+    function cancelDebt() {
+      if (!debtSession) return;
+      state = cloneObj(debtSession.preTxSnapshot);
+      var lbl = debtSession.reasonLabel;
+      debtSession = null;
+      document.getElementById("debtModal").className = "modal-backdrop";
+      playCue("back");
+      render();
+      showUndoBanner("Canceled " + lbl);
+    }
+    function finishDebt() {
+      if (!debtSession) return;
+      var p = state.players[debtSession.pIdx];
+      var ownedLeft = countOwnedBy(debtSession.pIdx);
+      if (p.balance < 0 && ownedLeft > 0) {
+        playCue("rent");
         return;
       }
-      p.bankrupt = true;
-      logMsg(p.name + " is BANKRUPT!");
-      render(); openStandingsModal();
+      document.getElementById("debtModal").className = "modal-backdrop";
+      if (p.balance < 0 && ownedLeft === 0) {
+        p.bankrupt = true;
+        state.gameOver = true;
+        logMsg(p.name + " declared BANKRUPTCY! Game Over.");
+        debtSession = null;
+        render();
+        openStandingsModal(true);
+        return;
+      }
+      logMsg(p.name + " cleared debt by transferring " + debtSession.transferred.length + " property card(s).");
+      debtSession = null;
+      playCue("buy");
+      render();
+    }
+
+    function maybeTriggerDebt(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel) {
+      if (state.players[pIdx].balance < 0) {
+        openDebtModal(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel);
+        return true;
+      }
+      return false;
     }
 
     function handleDecodedCard(raw) {
       if (!state) return;
       var parsed = parseQrPayload(raw);
       if (!parsed) return;
+      if (debtSession) {
+        if (parsed.type === "DEED") {
+          transferDebtDeed(parsed.id);
+        }
+        return;
+      }
       if (parsed.type === "BANK") {
         var pIdx = parseInt(parsed.id, 10) - 1;
         if (isNaN(pIdx) || pIdx < 0 || pIdx >= state.players.length) return;
         playCue("token", pIdx);
-        setDebug("DEBUG • BANK • Player " + (pIdx + 1) + " (" + TOKENS[pIdx] + ")");
+        setDebug("DEBUG • BANK • " + state.players[pIdx].name);
         handleBankCard(pIdx);
       } else if (parsed.type === "DEED") {
         var deed = findById(DEEDS, parsed.id);
@@ -432,11 +659,11 @@
           onClick: function() {
             closeModal();
             if (ev.kind === "gridlock") {
-              playCue("event_gridlock");
-              logMsg("Total Gridlock: all active players moved to Free Parking (Jail stays).");
+              pushUndo("Event: " + ev.title);
+              logMsg("Total Gridlock: all players moved to Free Parking (Jail stays).");
               showModal("Total Gridlock", "All players moved to Free Parking. Jail stays.", "", [{ label: "OK", cls: "ok", onClick: closeModal }]);
             } else if (ev.kind === "marathon") {
-              playCue("event_on_the_run");
+              pushUndo("Event: " + ev.title);
               state.marathonLeft = 2;
               logMsg("On the Run: next 2 rent payments are Level 1.");
               render();
@@ -460,51 +687,53 @@
         var curOwner = state.owners[deed.id];
         if (curOwner === undefined) openBuyOrAuction(deed, mover);
         else if (curOwner === mover) {
-          saveSnapshot(); state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
+          pushUndo("Location +1 on " + deed.name);
+          state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
           playCue("levelUp");
           logMsg("Location move: " + state.players[mover].name + " raised " + deed.name + " to Level " + state.levels[deed.id] + ".");
           render();
         } else {
-          setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (Player " + (curOwner + 1) + "): Scan Bank card to pay rent." });
+          setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (" + state.players[curOwner].name + "): Scan Bank card to pay rent." });
         }
         return;
       }
 
       if (pending && pending.kind === "event_deed") {
         var ev = pending.ev, idx = findIndexById(DEEDS, deed.id), owner = state.owners[deed.id];
+        pushUndo("Event: " + ev.title);
         if (ev.kind === "reset_one") {
-          state.levels[deed.id] = 1; playCue("rent");
-          logMsg(ev.title + ": " + deed.name + " reset to Level 1.");
+          state.levels[deed.id] = 1; playCue("rent"); logMsg(ev.title + ": " + deed.name + " reset to Level 1.");
         } else if (ev.kind === "set_five") {
-          state.levels[deed.id] = 5; playRepeat("levelUp", 2);
-          logMsg(ev.title + ": " + deed.name + " jumped to Level 5.");
+          state.levels[deed.id] = 5; playRepeat("levelUp", 2); logMsg(ev.title + ": " + deed.name + " jumped to Level 5.");
+        } else if (ev.kind === "side_shift") {
+          var targetSide = BOARD_SIDES[deed.id];
+          for (var s = 0; s < DEEDS.length; s++) {
+            var sd = DEEDS[s].id;
+            if (BOARD_SIDES[sd] === targetSide && state.owners[sd] !== undefined) state.levels[sd] = Math.min(5, Math.max(1, (state.levels[sd] || 1) + ev.delta));
+          }
+          playCue(ev.delta > 0 ? "levelUp" : "rent"); logMsg(ev.title + ": Side " + targetSide + " shifted " + (ev.delta > 0 ? "+1" : "-1") + ".");
         } else if (ev.kind === "color_shift") {
           for (var i = 0; i < DEEDS.length; i++) {
-            if (DEEDS[i].color === deed.color && state.owners[DEEDS[i].id] !== undefined) {
-              var cur = state.levels[DEEDS[i].id] || 1;
-              state.levels[DEEDS[i].id] = Math.min(5, Math.max(1, cur + ev.delta));
-            }
+            if (DEEDS[i].color === deed.color && state.owners[DEEDS[i].id] !== undefined) state.levels[DEEDS[i].id] = Math.min(5, Math.max(1, (state.levels[DEEDS[i].id] || 1) + ev.delta));
           }
-          playCue(ev.delta > 0 ? "levelUp" : "rent");
-          logMsg(ev.title + ": " + deed.color + " set shifted " + (ev.delta > 0 ? "+1" : "-1") + ".");
+          playCue(ev.delta > 0 ? "levelUp" : "rent"); logMsg(ev.title + ": " + deed.color + " set shifted " + (ev.delta > 0 ? "+1" : "-1") + ".");
         } else if (ev.kind === "neighbors_shift") {
           if (owner !== undefined) state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          var prev = DEEDS[idx - 1], next = DEEDS[idx + 1];
+          var prev = DEEDS[(idx - 1 + DEEDS.length) % DEEDS.length], next = DEEDS[(idx + 1) % DEEDS.length];
           if (prev && state.owners[prev.id] !== undefined) state.levels[prev.id] = Math.max(1, (state.levels[prev.id] || 1) - 1);
           if (next && state.owners[next.id] !== undefined) state.levels[next.id] = Math.max(1, (state.levels[next.id] || 1) - 1);
-          playCue("levelUp");
-          logMsg(ev.title + ": " + deed.name + " +1; neighbors -1.");
+          playCue("levelUp"); logMsg(ev.title + ": " + deed.name + " +1; neighbors -1.");
         } else if (ev.kind === "swap_deed") {
-          if (owner === undefined) { clearPending(); return; }
+          if (owner === undefined) { undoStack.pop(); clearPending(); return; }
           playCue("swap");
           setPending({ kind: "swap_second", firstDeed: deed, prompt: "Scan another player's property card to swap with " + deed.name + "." });
           render(); return;
         } else if (ev.kind === "move_property") {
-          clearPending();
+          undoStack.pop(); clearPending();
           if (owner === undefined) { openBuyOrAuction(deed); return; }
+          pushUndo("Event: " + ev.title + " (" + deed.name + ")");
           state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          playCue("levelUp");
-          logMsg(ev.title + ": " + deed.name + " raised +1.");
+          playCue("levelUp"); logMsg(ev.title + ": " + deed.name + " raised +1.");
         }
         clearPending(); render(); return;
       }
@@ -516,20 +745,18 @@
           var l1 = state.levels[d1.id] || 1, l2 = state.levels[d2.id] || 1;
           state.levels[d1.id] = l2; state.levels[d2.id] = l1;
           playRepeat("swap", 2);
-          logMsg("Swapped " + d1.name + " (P" + (o2 + 1) + ") with " + d2.name + " (P" + (o1 + 1) + ").");
+          logMsg("Swapped " + d1.name + " with " + d2.name + ".");
         }
         clearPending(); render(); return;
       }
 
       clearPending();
       var ownerIdx = state.owners[deed.id];
-      if (ownerIdx === undefined) {
-        openBuyOrAuction(deed);
-      } else {
-        var lvl = state.levels[deed.id] || 1;
-        var rent = state.marathonLeft > 0 ? deed.rents[0] : deed.rents[lvl - 1];
-        setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (Player " + (ownerIdx + 1) + " • Level " + lvl + " • $" + rent + "): Scan a Bank card." });
-        showModal(deed.name, "Player " + (ownerIdx + 1) + " • Level " + lvl + " ($" + rent + ")", "Scan owner to level up, or another player to pay rent.", [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]);
+      if (ownerIdx === undefined) openBuyOrAuction(deed);
+      else {
+        var lvl = state.levels[deed.id] || 1, rent = state.marathonLeft > 0 ? deed.rents[0] : deed.rents[lvl - 1];
+        setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (" + state.players[ownerIdx].name + " • Level " + lvl + " • $" + rent + "): Scan a Bank card." });
+        showModal(deed.name, state.players[ownerIdx].name + " • Level " + lvl + " ($" + rent + ")", "Scan owner to level up, or another player to pay rent.", [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]);
       }
     }
 
@@ -566,31 +793,31 @@
             {
               label: "+$200 GO", cls: "ok",
               onClick: function() {
-                saveSnapshot(); player.balance += 200;
-                playCue("token", pIdx);
-                setTimeout(function() { playCue("goBonus"); }, 220);
-                logMsg(player.name + " collected $200 (GO).");
-                closeModal(); render();
+                pushUndo(player.name + " GO +$200");
+                player.balance += 200; playCue("token", pIdx); setTimeout(function() { playCue("goBonus"); }, 220);
+                logMsg(player.name + " collected $200 (GO)."); closeModal(); render();
               }
             },
             {
               label: "-$100 Jail", cls: "warn",
               onClick: function() {
-                saveSnapshot(); player.balance -= 100; player.inJail = false;
-                playCue("rent");
-                logMsg(player.name + " paid $100 Jail fee and is free.");
-                closeModal(); checkDebtAndBankruptcy(pIdx, null); render();
+                var pre = cloneObj(state);
+                pushUndo(player.name + " Jail -$100");
+                player.balance -= 100; player.inJail = false; playCue("rent");
+                logMsg(player.name + " paid $100 Jail fee."); closeModal(); render();
+                maybeTriggerDebt(pIdx, null, 100, pre, player.name + " Jail fee");
               }
             },
             {
               label: "-$100 Location", cls: "secondary",
               onClick: function() {
-                saveSnapshot(); player.balance -= 100;
-                playCue("rent");
-                logMsg(player.name + " paid $100 Location fee.");
-                closeModal(); checkDebtAndBankruptcy(pIdx, null);
-                setPending({ kind: "location_move", playerIdx: pIdx, prompt: "Location move: Scan target Title Deed card to buy, auction, or +1." });
-                render();
+                var pre = cloneObj(state);
+                pushUndo(player.name + " Location -$100");
+                player.balance -= 100; playCue("rent");
+                logMsg(player.name + " paid $100 Location fee."); closeModal(); render();
+                if (!maybeTriggerDebt(pIdx, null, 100, pre, player.name + " Location fee")) {
+                  setPending({ kind: "location_move", playerIdx: pIdx, prompt: "Location move: Scan target Title Deed card." });
+                }
               }
             },
             { label: "Close", cls: "secondary", onClick: closeModal }
@@ -602,27 +829,32 @@
       if (pending.kind === "pair_200") {
         if (pending.firstPlayer === null) {
           pending.firstPlayer = pIdx;
-          setPending({ kind: "pair_200", ev: pending.ev, firstPlayer: pIdx, prompt: pending.ev.title + ": Player " + (pIdx + 1) + " scanned. Scan second player's Bank card." });
+          setPending({ kind: "pair_200", ev: pending.ev, firstPlayer: pIdx, prompt: pending.ev.title + ": Scan second player's Bank card." });
           return;
         }
         if (pending.firstPlayer !== pIdx) {
+          pushUndo("Event: " + pending.ev.title);
           state.players[pending.firstPlayer].balance += 200; player.balance += 200;
           playRepeat("goBonus", 2);
-          logMsg(pending.ev.title + ": Player " + (pending.firstPlayer + 1) + " and Player " + (pIdx + 1) + " each collected $200.");
+          logMsg(pending.ev.title + ": " + state.players[pending.firstPlayer].name + " and " + player.name + " each collected $200.");
           clearPending(); render();
         }
         return;
       }
 
       if (pending.kind === "highway_tax") {
-        var owed = countOwnedBy(pIdx) * 50;
-        player.balance -= owed; playCue("event_highway_tax");
+        var preTax = cloneObj(state), owed = countOwnedBy(pIdx) * 50;
+        pushUndo("Highway Tax: " + player.name + " -$" + owed);
+        player.balance -= owed; playCue("rent");
         logMsg("Highway Tax: " + player.name + " paid $" + owed + ".");
-        clearPending(); checkDebtAndBankruptcy(pIdx, null); render(); return;
+        clearPending(); render();
+        maybeTriggerDebt(pIdx, null, owed, preTax, "Highway Tax");
+        return;
       }
 
       if (pending.kind === "jail_player") {
-        player.inJail = true; playCue("event_pick_your_own");
+        pushUndo("Pick Your Own (Jail " + player.name + ")");
+        player.inJail = true; playCue("rent");
         logMsg("Pick Your Own: " + player.name + " sent to Jail.");
         clearPending(); render(); return;
       }
@@ -630,10 +862,9 @@
       if (pending.kind === "buy" || pending.kind === "auction_sell") {
         var deed = pending.deed, price = pending.kind === "buy" ? deed.price : pending.price;
         if (player.balance < price) { clearPending(); return; }
-        saveSnapshot();
+        pushUndo(player.name + " bought " + deed.name);
         player.balance -= price; state.owners[deed.id] = pIdx; state.levels[deed.id] = 1;
-        playCue("buy");
-        applyColorSetBonusIfCompleted(deed.color);
+        playCue("buy"); applyColorSetBonusIfCompleted(deed.color);
         logMsg(player.name + " bought " + deed.name + " for $" + price + ".");
         clearPending(); render();
         showModal("Property Purchased!", player.name + " has bought " + deed.name + ".", "Level " + (state.levels[deed.id] || 1) + " ($" + deed.rents[(state.levels[deed.id] || 1) - 1] + ")", [{ label: "Done", cls: "ok", onClick: closeModal }]);
@@ -642,25 +873,25 @@
 
       if (pending.kind === "owned_deed") {
         var od = pending.deed, ownerIdx = state.owners[od.id], curLvl = state.levels[od.id] || 1;
-        saveSnapshot();
         if (pIdx === ownerIdx) {
-          var nextLvl = Math.min(5, curLvl + 1);
-          state.levels[od.id] = nextLvl;
-          playCue("levelUp");
-          logMsg(player.name + " leveled up " + od.name + " to Level " + nextLvl + ".");
+          pushUndo("Level up " + od.name);
+          var nextLvl = Math.min(5, curLvl + 1); state.levels[od.id] = nextLvl;
+          playCue("levelUp"); logMsg(player.name + " leveled up " + od.name + " to Level " + nextLvl + ".");
           clearPending(); render();
           showModal("Level Up!", player.name + " upgraded " + od.name + ".", "Level " + nextLvl + " ($" + od.rents[nextLvl - 1] + ")", [{ label: "Done", cls: "ok", onClick: closeModal }]);
         } else {
+          var preRent = cloneObj(state);
           var rent = state.marathonLeft > 0 ? od.rents[0] : od.rents[curLvl - 1];
+          pushUndo(player.name + " rent $" + rent + " on " + od.name);
           if (state.marathonLeft > 0) state.marathonLeft--;
           player.balance -= rent; state.players[ownerIdx].balance += rent;
-          var bumped = Math.min(5, curLvl + 1);
-          state.levels[od.id] = bumped;
-          playCue("rent");
-          setTimeout(function() { playCue("levelUp"); }, 240);
-          logMsg(player.name + " paid $" + rent + " to Player " + (ownerIdx + 1) + " for " + od.name + " (now Level " + bumped + ").");
-          clearPending(); checkDebtAndBankruptcy(pIdx, ownerIdx); render();
-          showModal("Rent Paid", player.name + " paid $" + rent + " to Player " + (ownerIdx + 1) + ".", od.name + " is now Level " + bumped + ".", [{ label: "Done", cls: "ok", onClick: closeModal }]);
+          var bumped = Math.min(5, curLvl + 1); state.levels[od.id] = bumped;
+          playCue("rent"); setTimeout(function() { playCue("levelUp"); }, 240);
+          logMsg(player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + " for " + od.name + " (now Level " + bumped + ").");
+          clearPending(); render();
+          if (!maybeTriggerDebt(pIdx, ownerIdx, rent, preRent, "Rent on " + od.name)) {
+            showModal("Rent Paid", player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + ".", od.name + " is now Level " + bumped + ".", [{ label: "Done", cls: "ok", onClick: closeModal }]);
+          }
         }
       }
     }
@@ -682,8 +913,7 @@
       navigator.mediaDevices.getUserMedia({ video: constraints, audio: false }).then(function(s) {
         stream = s; document.getElementById("video").srcObject = stream;
         document.getElementById("camStatus").textContent = "Camera on";
-        setDebug("DEBUG • Scanning live...");
-        loadCameras(chosenId); startQrLoop();
+        setDebug("DEBUG • Scanning live..."); loadCameras(chosenId); startQrLoop();
       });
     }
     function switchCamera() { var id = document.getElementById("cameraSelect").value; if (id) startCamera(id); }
@@ -722,8 +952,8 @@
     function triggerManualScan() { var v = document.getElementById("manualTarget").value; if (v) handleDecodedCard(v); }
     function renderDeedCard(d) {
       var owner = state.owners[d.id], sub;
-      if (owner === undefined) sub = "Unowned • $" + d.price + " (Level 1: $" + d.rents[0] + ")";
-      else { var lvl = state.levels[d.id] || 1; sub = "Player " + (owner + 1) + " • Level " + lvl + " ($" + d.rents[lvl - 1] + ")"; }
+      if (owner === undefined) sub = "Unowned • $" + d.price + " (Side " + d.side + " • L1: $" + d.rents[0] + ")";
+      else { var lvl = state.levels[d.id] || 1; sub = state.players[owner].name + " • Side " + d.side + " • Level " + lvl + " ($" + d.rents[lvl - 1] + ")"; }
       return '<div class="deed-card" style="border-left-color:' + d.hex + ';"><div class="deed-title">' + d.name + '</div><div class="deed-sub">' + sub + '</div></div>';
     }
     function render() {
@@ -732,7 +962,7 @@
       var balEl = document.getElementById("playerBalances"), bHtml = "";
       for (var i = 0; i < state.players.length; i++) {
         var p = state.players[i];
-        bHtml += '<div class="p-bal-card' + (p.bankrupt ? ' bankrupt' : '') + '"><div><strong>' + p.name + '</strong>' + (p.inJail ? ' <span class="muted">• Jail</span>' : '') + (p.bankrupt ? ' <span style="color:#ef4444;">• Out</span>' : '') + '</div><div class="p-bal-num">$' + p.balance + '</div></div>';
+        bHtml += '<div class="p-bal-card' + (p.bankrupt ? ' bankrupt' : '') + '"><div><strong>' + p.name + '</strong>' + (p.inJail ? ' <span class="muted">• Jail</span>' : '') + (p.bankrupt ? ' <span style="color:#ef4444; font-weight:700;">• BANKRUPT</span>' : '') + '</div><div class="p-bal-num">$' + p.balance + '</div></div>';
       }
       balEl.innerHTML = bHtml;
       var cont = document.getElementById("deedsContainer"), html = "";
