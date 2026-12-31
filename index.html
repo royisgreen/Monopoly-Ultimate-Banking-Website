@@ -409,6 +409,7 @@
     function setPending(obj) { pending = obj; var el = document.getElementById("pendingBanner"); el.textContent = obj.prompt; el.className = "pending-banner show"; }
     function clearPending() { pending = null; var el = document.getElementById("pendingBanner"); el.textContent = ""; el.className = "pending-banner"; }
     function showModal(title, desc, actionText, buttons) {
+      if (debtSession) return;
       document.getElementById("modalTitle").textContent = title;
       document.getElementById("modalDesc").textContent = desc || "";
       document.getElementById("modalAction").textContent = actionText || "";
@@ -480,6 +481,8 @@
 
     function openStandingsModal(isBankruptcy) {
       if (!state) return;
+      closeModal();
+      document.getElementById("debtModal").className = "modal-backdrop";
       if (isBankruptcy) { playCue("bankrupt"); startMoneyRain(); }
       else { playCue("goBonus"); }
       var rows = computeStandings(), lines = [];
@@ -500,6 +503,7 @@
 
     /* Interactive Debt Modal */
     function openDebtModal(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel) {
+      closeModal();
       var p = state.players[pIdx];
       debtSession = {
         pIdx: pIdx,
@@ -596,18 +600,18 @@
         playCue("rent");
         return;
       }
+      var countTransferred = debtSession.transferred.length;
+      debtSession = null;
       document.getElementById("debtModal").className = "modal-backdrop";
       if (p.balance < 0 && ownedLeft === 0) {
         p.bankrupt = true;
         state.gameOver = true;
         logMsg(p.name + " declared BANKRUPTCY! Game Over.");
-        debtSession = null;
         render();
         openStandingsModal(true);
         return;
       }
-      logMsg(p.name + " cleared debt by transferring " + debtSession.transferred.length + " property card(s).");
-      debtSession = null;
+      logMsg(p.name + " cleared debt by transferring " + countTransferred + " property card(s).");
       playCue("buy");
       render();
     }
@@ -888,7 +892,7 @@
           var bumped = Math.min(5, curLvl + 1); state.levels[od.id] = bumped;
           playCue("rent"); setTimeout(function() { playCue("levelUp"); }, 240);
           logMsg(player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + " for " + od.name + " (now Level " + bumped + ").");
-          clearPending(); render();
+          clearPending(); closeModal(); render();
           if (!maybeTriggerDebt(pIdx, ownerIdx, rent, preRent, "Rent on " + od.name)) {
             showModal("Rent Paid", player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + ".", od.name + " is now Level " + bumped + ".", [{ label: "Done", cls: "ok", onClick: closeModal }]);
           }
