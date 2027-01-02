@@ -442,8 +442,11 @@
     }
 
     function openQrWebsite() {
-      window.open(QR_COMPANION_URL, "_blank", "noopener,noreferrer");
-    }
+  var win = window.open(QR_COMPANION_URL, "_blank", "noopener,noreferrer");
+  if (!win && typeof logMsg === "function") {
+    logMsg("Popup blocked — open QR website manually: " + QR_COMPANION_URL, "warn");
+  }
+}
 
     function confirmResetGame() {
       playCue("reset");
