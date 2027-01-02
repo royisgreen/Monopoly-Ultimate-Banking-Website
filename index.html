@@ -2,988 +2,1217 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Monopoly Ultimate Banking</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monopoly Ultimate Banking · Digital Bank Unit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0b1220; --panel: #131d33; --card: #1b2845; --accent: #38bdf8;
-      --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444; --text: #f8fafc; --muted: #94a3b8;
+    * {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px; overflow-x: hidden; }
-    .topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--panel); padding: 12px 16px; border-radius: 12px; margin-bottom: 12px; }
-    .grid { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 12px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .cam-wrap { position: relative; background: #000; border-radius: 10px; overflow: hidden; }
-    video { width: 100%; display: block; }
-    #overlayCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-    .debug-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(11,18,32,0.85); border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; font-family: monospace; font-size: 12px; color: #38bdf8; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
-    button, select, input { border: none; border-radius: 8px; padding: 10px 14px; font-size: 15px; font-weight: 600; }
-    button { background: #2563eb; color: #fff; cursor: pointer; }
-    button.secondary { background: #334155; }
-    button.warn { background: var(--warn); color: #0f172a; }
-    button.danger { background: var(--danger); }
-    button.ok { background: var(--ok); color: #0f172a; }
-    select, input[type="text"] { background: var(--card); color: var(--text); border: 1px solid #334155; max-width: 100%; }
-    input[type="text"] { width: 100%; font-weight: 500; }
-    .player-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .p-bal-card { background: var(--card); border-radius: 10px; padding: 10px 12px; border: 1px solid #263554; }
-    .p-bal-card.bankrupt { opacity: 0.7; border-color: var(--danger); }
-    .p-bal-num { font-size: 20px; font-weight: 700; color: var(--ok); }
-    .deed-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid #263554; }
-    .deed-section-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--accent); }
-    .deeds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-    .deed-card { background: var(--card); border-left: 8px solid var(--accent); border-radius: 10px; padding: 12px 14px; }
-    .deed-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
-    .deed-sub { font-size: 14px; color: #cbd5e1; }
-    .log { font-family: monospace; font-size: 12px; max-height: 200px; overflow: auto; background: #070c16; padding: 10px; border-radius: 8px; color: #cbd5e1; }
-    .muted { color: var(--muted); font-size: 13px; }
 
-    /* Animated Undo Banner */
-    .undo-banner {
-      position: fixed; top: -80px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; border: 2px solid var(--warn); color: #fef3c7;
-      padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 14px;
-      z-index: 300; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
-      transition: top 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
-      opacity: 0; pointer-events: none; max-width: 92vw; text-align: center;
+    body {
+      background-color: #070d1a;
+      color: #f1f5f9;
+      overflow-x: hidden;
     }
-    .undo-banner.show { top: 14px; opacity: 1; }
 
-    /* Modals */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(5,10,20,0.84); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 150; }
-    .modal-backdrop.open { display: flex; }
-    .modal { background: var(--panel); border: 2px solid #334155; border-radius: 16px; padding: 20px; width: 100%; max-width: 520px; text-align: center; max-height: 92vh; overflow-y: auto; }
-    .modal.debt-modal { max-width: 640px; border-color: var(--danger); }
-    .modal h2 { margin: 0 0 8px; font-size: 22px; }
-    .modal p { margin: 6px 0 12px; color: #cbd5e1; font-size: 15px; line-height: 1.45; }
-    .modal-actions { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-    .btn-approve-big { background: var(--ok); color: #0f172a; font-size: 18px; padding: 14px 28px; flex: 2; min-width: 160px; }
-    .btn-deny-small { background: var(--danger); color: #fff; font-size: 13px; padding: 10px 14px; flex: 1; min-width: 85px; }
-    .pending-banner { background: #1e3a5f; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; display: none; }
-    .pending-banner.show { display: block; }
-
-    /* Nicknames */
-    .nick-grid { display: grid; gap: 10px; text-align: left; margin-top: 10px; }
-    .nick-row label { display: block; font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
-
-    /* Debt UI */
-    .debt-diff { font-size: 46px; font-weight: 900; color: var(--danger); margin: 4px 0 2px; line-height: 1.05; }
-    .debt-diff.cleared { color: var(--ok); }
-    .debt-sub { font-size: 14px; color: #cbd5e1; margin-bottom: 14px; }
-    .debt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
-    @media (max-width: 560px) { .debt-cols { grid-template-columns: 1fr; } }
-    .debt-box { background: #0b1220; border: 1px solid #263554; border-radius: 10px; padding: 10px; min-height: 120px; max-height: 220px; overflow-y: auto; }
-    .debt-box-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
-    .debt-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--card); border-left: 5px solid var(--accent); border-radius: 6px; padding: 7px 9px; margin-bottom: 6px; font-size: 13px; }
-    .debt-item button { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
-
-    /* Money Rain */
-    #moneyRain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 140; display: none; }
-    #moneyRain.active { display: block; }
-    .bill {
-      position: fixed; top: -60px; font-size: 32px; user-select: none;
-      animation: fall linear forwards;
+    /* Dice 3D-inspired face styling */
+    .dice-face {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 84px;
+      height: 84px;
+      padding: 12px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9),
+        inset 0 -3px 6px rgba(15, 23, 42, 0.18);
+      border: 2px solid #cbd5e1;
     }
-    @keyframes fall {
-      0% { transform: translateY(-60px) rotate(0deg); opacity: 1; }
-      85% { opacity: 1; }
-      100% { transform: translateY(115vh) rotate(540deg); opacity: 0.15; }
+
+    .dice-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #0f172a;
+      align-self: center;
+      justify-self: center;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .dice-pip.red {
+      background: #dc2626;
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-14deg) scale(1.06); }
+      40% { transform: rotate(12deg) scale(0.96); }
+      60% { transform: rotate(-10deg) scale(1.05); }
+      80% { transform: rotate(8deg) scale(0.98); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dice-rolling {
+      animation: diceShake 0.48s ease-in-out infinite;
+    }
+
+    @keyframes scanLine {
+      0% { transform: translateY(0%); }
+      50% { transform: translateY(190px); }
+      100% { transform: translateY(0%); }
+    }
+
+    .scan-beam {
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
     }
   </style>
 </head>
-<body>
-  <div id="undoBanner" class="undo-banner"></div>
-  <div id="moneyRain"></div>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header Bar matching screenshot -->
+  <header class="sticky top-0 z-30 bg-[#0b1324]/95 backdrop-blur border-b border-slate-800/90 px-4 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Title + Circled Area (Roll Dice + QR Code) -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Monopoly Ultimate Banking
+          </h1>
+          <span class="text-xs sm:text-sm font-medium text-slate-400">
+            · Digital Bank Unit
+          </span>
+        </div>
 
-  <div class="topbar">
-    <div>
-      <strong style="font-size:18px;">Monopoly Ultimate Banking</strong>
-      <span class="muted" id="marathonBadge">• Digital Bank Unit</span>
+        <!-- Circled Dice & QR Controls -->
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-sky-500/40 rounded-2xl p-1 shadow-[0_0_0_1px_rgba(56,189,248,0.12)]">
+          <button
+            id="rollDiceBtn"
+            type="button"
+            onclick="openDiceRollModal()"
+            class="flex items-center justify-center gap-2 px-5 sm:px-7 py-2 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-sky-950/60 transition cursor-pointer"
+            title="Roll two dice"
+          >
+            <span class="text-base leading-none">🎲</span>
+            <span>Roll Dice</span>
+          </button>
+
+          <button
+            id="qrCodeBtn"
+            type="button"
+            onclick="openQrModal()"
+            class="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-sky-300 transition cursor-pointer"
+            title="Open QR Code Website"
+            aria-label="Open QR Code Website"
+          >
+            <!-- Crisp QR Code SVG Outline -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <path d="M14 14h3v3h-3z" />
+              <path d="M18 18h3v3h-3z" />
+              <path d="M14 21h1" />
+              <path d="M21 14v1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Action Buttons matching screenshot -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="soundToggleBtn"
+          type="button"
+          onclick="toggleSound()"
+          class="px-3.5 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-slate-100 font-semibold text-sm border border-slate-600/60 transition cursor-pointer"
+        >
+          Sound: ON
+        </button>
+
+        <button
+          id="undoLastBtn"
+          type="button"
+          onclick="requestUndoLast()"
+          class="px-3.5 py-2 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-slate-100 font-semibold text-sm border border-slate-600/60 transition cursor-pointer"
+        >
+          Undo Last
+        </button>
+
+        <button
+          type="button"
+          onclick="openStandingsModal()"
+          class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-sm transition cursor-pointer"
+        >
+          Standings
+        </button>
+
+        <button
+          type="button"
+          onclick="openResetConfirmModal()"
+          class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm shadow-sm transition cursor-pointer"
+        >
+          New Game / Reset
+        </button>
+      </div>
     </div>
-    <div class="row" style="margin-top:0;">
-      <button id="muteBtn" class="secondary" onclick="toggleMute()">Sound: ON</button>
-      <button class="secondary" onclick="undoLastTx()">Undo Last</button>
-      <button class="warn" onclick="openStandingsModal(false)">Standings</button>
-      <button class="danger" onclick="openSetupModal()">New Game / Reset</button>
+  </header>
+
+  <!-- Toast / Status Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900/95 border border-sky-400/50 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-2.5">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">Ready</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Left Column: Players & Banking Controls -->
+    <section class="lg:col-span-7 space-y-6">
+      <!-- Players Grid -->
+      <div class="bg-[#0f1a30] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Players & Balances</h2>
+            <p class="text-xs text-slate-400">Ultimate Banking electronic balances (in $M)</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            4 Active Units
+          </span>
+        </div>
+
+        <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Quick Banking Actions -->
+      <div class="bg-[#0f1a30] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Banking Operations</h2>
+            <p class="text-xs text-slate-400">Transfer funds, process Title Deed cards, or trigger Event cards</p>
+          </div>
+        </div>
+
+        <!-- Transfer Form -->
+        <form id="transferForm" onsubmit="handleTransfer(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">From</label>
+            <select id="fromPlayer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"></select>
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">To</label>
+            <select id="toPlayer" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Amount ($M)</label>
+            <input id="transferAmount" type="number" min="1" step="1" value="200" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Send
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Card Triggers -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Title Deed Card</span>
+              <span class="text-[11px] text-slate-400">Buy Property</span>
+            </div>
+            <div class="flex gap-2">
+              <select id="deedSelect" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="DEED-BOARDWALK|Boardwalk|600">Boardwalk ($600M)</option>
+                <option value="DEED-PARKPLACE|Park Place|500">Park Place ($500M)</option>
+                <option value="DEED-MAYFAIR|Mayfair|400">Mayfair ($400M)</option>
+                <option value="DEED-RAILROAD|Short Line|250">Short Line ($250M)</option>
+              </select>
+              <button type="button" onclick="processDeedCard()" class="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-bold text-sm transition cursor-pointer">
+                Buy
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Event Card</span>
+              <span class="text-[11px] text-slate-400">Bank Adjustment</span>
+            </div>
+            <div class="flex gap-2">
+              <select id="eventSelect" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="EVT-GO|Pass GO Salary|200">Pass GO (+$200M)</option>
+                <option value="EVT-TAX|Luxury Tax|-150">Luxury Tax (-$150M)</option>
+                <option value="EVT-MARKET|Market Boom|300">Market Boom (+$300M)</option>
+                <option value="EVT-RENT|Rent Spike|-200">Rent Spike (-$200M)</option>
+              </select>
+              <button type="button" onclick="processEventCard()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Activity Log with Search & Camera Card Scanner -->
+    <section class="lg:col-span-5 bg-[#0f1a30] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span>Activity Log</span>
+            <span id="logCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700">0</span>
+          </h2>
+          <p class="text-xs text-slate-400">Click any log to inspect or Undo</p>
+        </div>
+      </div>
+
+      <!-- Compact Search Bar + Camera Scan Search Button -->
+      <div class="flex items-center gap-2 mb-3">
+        <div class="relative flex-1">
+          <input
+            id="logSearchInput"
+            type="text"
+            oninput="renderLogs()"
+            placeholder="Search logs, cards, players..."
+            class="w-full bg-slate-950/90 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+        </div>
+
+        <button
+          id="scanSearchBtn"
+          type="button"
+          onclick="openCardScannerModal()"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-semibold text-sm transition cursor-pointer shrink-0"
+          title="Scan Bank Card, Title Deed Card, or Event Card to search logs"
+        >
+          <span>📷</span>
+          <span>Scan</span>
+        </button>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <button type="button" data-filter="all" onclick="setLogFilter('all')" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-white cursor-pointer">All</button>
+        <button type="button" data-filter="transfer" onclick="setLogFilter('transfer')" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Transfers</button>
+        <button type="button" data-filter="deed" onclick="setLogFilter('deed')" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Deeds</button>
+        <button type="button" data-filter="event" onclick="setLogFilter('event')" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Events</button>
+        <button type="button" data-filter="dice" onclick="setLogFilter('dice')" class="log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Dice</button>
+      </div>
+
+      <!-- Logs List -->
+      <div id="activityLogList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+    </section>
+  </main>
+
+  <!-- 1. Dice Roll Modal (Only an OK button at the bottom) -->
+  <div id="diceModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-5">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-sky-400">Digital Dice Roll</span>
+        <h3 id="diceModalTitle" class="text-xl font-extrabold text-white mt-1">Rolling...</h3>
+      </div>
+
+      <div class="flex items-center justify-center gap-5 py-2">
+        <div id="die1" class="dice-face dice-rolling" aria-label="Die 1"></div>
+        <div id="die2" class="dice-face dice-rolling" aria-label="Die 2"></div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl py-3 px-4">
+        <p id="diceReadout" class="text-lg font-bold text-white">Die 1: — · Die 2: —</p>
+        <p id="diceTotal" class="text-xs text-slate-400 mt-0.5">Calculating total...</p>
+      </div>
+
+      <button
+        id="diceOkBtn"
+        type="button"
+        disabled
+        onclick="closeDiceRollModal()"
+        class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold text-base transition cursor-pointer"
+      >
+        OK
+      </button>
     </div>
   </div>
 
-  <div class="grid">
-    <div>
-      <div class="panel">
-        <div class="cam-wrap">
-          <video id="video" playsinline autoplay muted></video>
-          <canvas id="overlayCanvas"></canvas>
-          <div id="debugBar" class="debug-bar">Scanner idle • Tap Start Camera</div>
+  <!-- 2. QR Code Website Modal -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">QR Code Companion Link</h3>
+          <p class="text-xs text-slate-400">Quick access to your QR code website</p>
         </div>
-        <canvas id="scanCanvas" style="display:none;"></canvas>
-        <div id="pendingBanner" class="pending-banner"></div>
-        <div class="row">
-          <select id="cameraSelect" onchange="switchCamera()" style="flex:1; min-width:170px;"><option value="">Default Camera</option></select>
-          <button class="secondary" onclick="loadCameras()">Refresh Cams</button>
-        </div>
-        <div class="row">
-          <button class="ok" onclick="startCamera()">Start Camera</button>
-          <button class="secondary" onclick="stopCamera()">Stop</button>
-          <span id="camStatus" class="muted">Camera off</span>
-        </div>
-        <hr style="border-color:#263554; margin:14px 0;" />
-        <div class="muted" style="margin-bottom:6px;">Manual Fallback</div>
-        <div class="row">
-          <select id="manualType" onchange="syncManualOptions()">
-            <option value="bank">Bank Card</option>
-            <option value="deed">Title Deed Card</option>
-            <option value="event">Event Card</option>
-          </select>
-          <select id="manualTarget" style="flex:1;"></select>
-          <button onclick="triggerManualScan()">Scan Card</button>
-        </div>
+        <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
       </div>
-      <div class="panel">
-        <strong>Activity Log</strong>
-        <div id="log" class="log" style="margin-top:8px;"></div>
+
+      <div class="bg-white p-5 rounded-2xl flex flex-col items-center justify-center shadow-inner">
+        <canvas id="qrCanvas" width="180" height="180" class="rounded-lg"></canvas>
+        <p id="qrUrlPreview" class="text-xs font-mono text-slate-700 mt-3 break-all text-center"></p>
       </div>
-    </div>
-    <div>
-      <div class="panel">
-        <strong style="font-size:17px;">Player Balances ($1,500 Start)</strong>
-        <div id="playerBalances" class="player-balances" style="margin-top:8px;"></div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-400">Companion QR Website URL</label>
+        <input
+          id="qrUrlInput"
+          type="url"
+          value="https://monopoly-qr.example.app"
+          oninput="updateQrCode()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+        />
       </div>
-      <div class="panel">
-        <strong style="font-size:17px;">Title Deeds</strong>
-        <div id="deedsContainer"></div>
+
+      <div class="flex gap-2.5 pt-1">
+        <a
+          id="qrOpenLink"
+          href="https://monopoly-qr.example.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 text-center py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition"
+        >
+          Open Website ↗
+        </a>
+        <button type="button" onclick="closeQrModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm cursor-pointer">
+          Close
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Setup Step 1: Player Count -->
-  <div id="setupModal" class="modal-backdrop open">
-    <div class="modal">
-      <h2>How many players?</h2>
-      <p>Every refresh starts a fresh game. Choose how many players are playing:</p>
-      <div class="modal-actions">
-        <button class="ok" onclick="openNicknameModal(2)">2 Players</button>
-        <button class="ok" onclick="openNicknameModal(3)">3 Players</button>
-        <button class="ok" onclick="openNicknameModal(4)">4 Players</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Setup Step 2: Nicknames -->
-  <div id="nicknameModal" class="modal-backdrop">
-    <div class="modal">
-      <h2>Enter Player Nicknames</h2>
-      <p>Leave blank to use default names.</p>
-      <div id="nickFields" class="nick-grid"></div>
-      <div class="modal-actions">
-        <button class="secondary" onclick="backToCountModal()">Back</button>
-        <button class="btn-approve-big" onclick="confirmNicknamesAndStart()">Start Game</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Debt Resolution Modal -->
-  <div id="debtModal" class="modal-backdrop">
-    <div class="modal debt-modal">
-      <h2 id="debtTitle">In Debt!</h2>
-      <div id="debtDiff" class="debt-diff">-$0</div>
-      <div id="debtSub" class="debt-sub">Difference remaining • Scan properties to transfer</div>
-      <div class="debt-cols">
-        <div class="debt-box">
-          <div class="debt-box-title">Properties Owned (Scan or Tap)</div>
-          <div id="debtOwnedList"></div>
+  <!-- 3. Camera Card Scanner Search Modal -->
+  <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Scan Card to Search Logs</h3>
+          <p class="text-xs text-slate-400">Scan a Bank Card, Title Deed Card, or Event Card</p>
         </div>
-        <div class="debt-box">
-          <div id="debtTransferredTitle" class="debt-box-title">Transferred</div>
-          <div id="debtTransferredList"></div>
+        <button type="button" onclick="closeCardScannerModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="relative bg-slate-950 border border-slate-700 rounded-2xl overflow-hidden h-56 flex items-center justify-center">
+        <video id="scannerVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+        <div id="scannerFallback" class="text-center px-6 space-y-2">
+          <div class="text-4xl">📷</div>
+          <p id="scannerStatusText" class="text-sm font-semibold text-slate-200">Initializing camera...</p>
+          <p class="text-xs text-slate-400">If camera access is unavailable, pick a card below to simulate scanning.</p>
+        </div>
+        <!-- Framing reticle -->
+        <div class="pointer-events-none absolute inset-6 border-2 border-dashed border-sky-400/70 rounded-xl overflow-hidden">
+          <div class="scan-beam w-full h-0.5 bg-sky-400 shadow-[0_0_12px_#38bdf8]"></div>
         </div>
       </div>
-      <div class="modal-actions">
-        <button class="btn-deny-small" onclick="cancelDebt()">Cancel</button>
-        <button id="debtFinishBtn" class="btn-approve-big" onclick="finishDebt()">Confirm Debt</button>
+
+      <!-- Simulated / Quick Card Scan Buttons -->
+      <div class="space-y-2">
+        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Or Select Card to Scan</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="scanCardCode('BANK-ALICE', 'Bank Card · Alice')" class="p-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-left transition cursor-pointer">
+            <div class="text-xs font-bold text-emerald-300">Bank Card</div>
+            <div class="text-[11px] text-slate-300">Alice (BANK-ALICE)</div>
+          </button>
+          <button type="button" onclick="scanCardCode('DEED-BOARDWALK', 'Title Deed · Boardwalk')" class="p-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-left transition cursor-pointer">
+            <div class="text-xs font-bold text-violet-300">Title Deed</div>
+            <div class="text-[11px] text-slate-300">Boardwalk</div>
+          </button>
+          <button type="button" onclick="scanCardCode('EVT-GO', 'Event · Pass GO')" class="p-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-left transition cursor-pointer">
+            <div class="text-xs font-bold text-amber-300">Event Card</div>
+            <div class="text-[11px] text-slate-300">Pass GO Salary</div>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Generic Card / Action Modal -->
-  <div id="cardModal" class="modal-backdrop">
-    <div class="modal">
-      <h2 id="modalTitle">Card</h2>
-      <p id="modalDesc"></p>
-      <p id="modalAction" style="color:#38bdf8; font-weight:600;"></p>
-      <div id="modalActions" class="modal-actions"></div>
+  <!-- 4. Scan Results Pop-up Menu -->
+  <div id="scanResultsModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Card Scan Matches</span>
+          <h3 id="scanResultsTitle" class="text-lg font-bold text-white">Matching Logs</h3>
+        </div>
+        <button type="button" onclick="closeScanResultsModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="scanResultsList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+      <button type="button" onclick="closeScanResultsModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm cursor-pointer">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. Log Detail & Undo Warning Modal (Yes / No) -->
+  <div id="logDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Log Entry Details</h3>
+        <button type="button" onclick="closeLogDetailModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div id="logDetailContent" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-1.5 text-sm"></div>
+
+      <div id="undoWarningBox" class="hidden bg-amber-500/15 border border-amber-400/50 rounded-2xl p-4 space-y-3">
+        <p class="text-sm font-semibold text-amber-200">
+          Warning: Undoing past events may change and affect the current game. Proceed?
+        </p>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="confirmUndoSelectedLog(true)" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm cursor-pointer">
+            Yes, Undo
+          </button>
+          <button type="button" onclick="confirmUndoSelectedLog(false)" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm cursor-pointer">
+            No, Keep
+          </button>
+        </div>
+      </div>
+
+      <div id="logDetailActions" class="flex gap-2.5">
+        <button type="button" onclick="showUndoWarningForSelected()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
+          Undo Log
+        </button>
+        <button type="button" onclick="closeLogDetailModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Standings Modal -->
+  <div id="standingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Current Standings</h3>
+        <button type="button" onclick="closeStandingsModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="standingsList" class="space-y-2.5"></div>
+      <button type="button" onclick="closeStandingsModal()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <!-- 7. New Game / Reset Confirmation Modal (Are you sure? Yes / No) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#0f1a30] border border-rose-500/50 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 flex items-center justify-center text-2xl mx-auto">
+        ⚠️
+      </div>
+      <div>
+        <h3 class="text-xl font-extrabold text-white">Are you sure?</h3>
+        <p class="text-sm text-slate-300 mt-1.5">
+          Resetting will wipe all current balances, deeds, and activity logs to start a brand-new Monopoly Ultimate Banking game.
+        </p>
+      </div>
+      <div class="flex gap-3 pt-1">
+        <button type="button" onclick="confirmResetGame(true)" class="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm cursor-pointer">
+          Yes, Reset Game
+        </button>
+        <button type="button" onclick="confirmResetGame(false)" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm cursor-pointer">
+          No, Cancel
+        </button>
+      </div>
     </div>
   </div>
 
   <script>
-    var START_BALANCE = 1500;
-    var TOKENS = ["Car", "Helicopter", "Boat", "Airplane"];
-    var DEEDS = [
-      { id: "med", name: "Mediterranean Ave", color: "brown", hex: "#8b4513", price: 60, side: 1, rents: [70, 130, 220, 370, 750] },
-      { id: "baltic", name: "Baltic Ave", color: "brown", hex: "#8b4513", price: 60, side: 1, rents: [70, 130, 220, 370, 750] },
-      { id: "oriental", name: "Oriental Ave", color: "lblue", hex: "#38bdf8", price: 100, side: 1, rents: [80, 140, 240, 410, 800] },
-      { id: "vermont", name: "Vermont Ave", color: "lblue", hex: "#38bdf8", price: 100, side: 1, rents: [80, 140, 240, 410, 800] },
-      { id: "connecticut", name: "Connecticut Ave", color: "lblue", hex: "#38bdf8", price: 120, side: 1, rents: [100, 160, 260, 440, 860] },
-      { id: "stcharles", name: "St. Charles Pl", color: "pink", hex: "#ec4899", price: 140, side: 2, rents: [110, 180, 290, 460, 900] },
-      { id: "states", name: "States Ave", color: "pink", hex: "#ec4899", price: 140, side: 2, rents: [110, 180, 290, 460, 900] },
-      { id: "virginia", name: "Virginia Ave", color: "pink", hex: "#ec4899", price: 160, side: 2, rents: [130, 200, 310, 490, 980] },
-      { id: "stjames", name: "St. James Pl", color: "orange", hex: "#f97316", price: 180, side: 2, rents: [140, 210, 330, 520, 1000] },
-      { id: "tennessee", name: "Tennessee Ave", color: "orange", hex: "#f97316", price: 180, side: 2, rents: [140, 210, 330, 520, 1000] },
-      { id: "newyork", name: "New York Ave", color: "orange", hex: "#f97316", price: 200, side: 2, rents: [160, 230, 350, 550, 1100] },
-      { id: "kentucky", name: "Kentucky Ave", color: "red", hex: "#ef4444", price: 220, side: 3, rents: [170, 250, 380, 580, 1160] },
-      { id: "indiana", name: "Indiana Ave", color: "red", hex: "#ef4444", price: 220, side: 3, rents: [170, 250, 380, 580, 1160] },
-      { id: "illinois", name: "Illinois Ave", color: "red", hex: "#ef4444", price: 240, side: 3, rents: [190, 270, 400, 610, 1200] },
-      { id: "atlantic", name: "Atlantic Ave", color: "yellow", hex: "#eab308", price: 260, side: 3, rents: [200, 280, 420, 640, 1300] },
-      { id: "ventnor", name: "Ventnor Ave", color: "yellow", hex: "#eab308", price: 260, side: 3, rents: [200, 280, 420, 640, 1300] },
-      { id: "marvin", name: "Marvin Gardens", color: "yellow", hex: "#eab308", price: 280, side: 3, rents: [220, 300, 440, 670, 1340] },
-      { id: "pacific", name: "Pacific Ave", color: "green", hex: "#22c55e", price: 300, side: 4, rents: [230, 320, 460, 700, 1400] },
-      { id: "ncarolina", name: "N. Carolina Ave", color: "green", hex: "#22c55e", price: 300, side: 4, rents: [230, 320, 460, 700, 1400] },
-      { id: "penn", name: "Pennsylvania Ave", color: "green", hex: "#22c55e", price: 320, side: 4, rents: [250, 340, 480, 730, 1440] },
-      { id: "park", name: "Park Place", color: "dblue", hex: "#3b82f6", price: 350, side: 4, rents: [270, 360, 510, 740, 1500] },
-      { id: "boardwalk", name: "Boardwalk", color: "dblue", hex: "#3b82f6", price: 400, side: 4, rents: [300, 400, 560, 810, 1600] }
+    // =========================================================================
+    // State & Initialization
+    // =========================================================================
+    const INITIAL_PLAYERS = [
+      { id: 'alice', name: 'Alice', cardCode: 'BANK-ALICE', color: 'from-rose-500 to-pink-600', balance: 1500, deeds: ['Short Line'] },
+      { id: 'bob', name: 'Bob', cardCode: 'BANK-BOB', color: 'from-sky-500 to-blue-600', balance: 1500, deeds: [] },
+      { id: 'chloe', name: 'Chloe', cardCode: 'BANK-CHLOE', color: 'from-emerald-500 to-teal-600', balance: 1500, deeds: [] },
+      { id: 'devon', name: 'Devon', cardCode: 'BANK-DEVON', color: 'from-amber-500 to-orange-600', balance: 1500, deeds: [] }
     ];
 
-    var BOARD_SIDES = {
-      med: 1, baltic: 1, oriental: 1, vermont: 1, connecticut: 1,
-      stcharles: 2, states: 2, virginia: 2, stjames: 2, tennessee: 2, newyork: 2,
-      kentucky: 3, indiana: 3, illinois: 3, atlantic: 3, ventnor: 3, marvin: 3,
-      pacific: 4, ncarolina: 4, penn: 4, park: 4, boardwalk: 4
+    function createInitialLogs() {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return [
+        {
+          id: 'log-1',
+          type: 'event',
+          cardCode: 'EVT-GO',
+          title: 'Pass GO Salary',
+          detail: 'Alice received $200M from Bank',
+          time: now,
+          undone: false,
+          deltas: [{ playerId: 'alice', amount: 200 }]
+        },
+        {
+          id: 'log-2',
+          type: 'deed',
+          cardCode: 'DEED-BOARDWALK',
+          title: 'Boardwalk Purchased',
+          detail: 'Bob bought Boardwalk for $600M',
+          time: now,
+          undone: false,
+          deltas: [{ playerId: 'bob', amount: -600, deed: 'Boardwalk' }]
+        },
+        {
+          id: 'log-3',
+          type: 'transfer',
+          cardCode: 'BANK-ALICE',
+          title: 'Player Transfer',
+          detail: 'Alice sent $150M to Chloe',
+          time: now,
+          undone: false,
+          deltas: [
+            { playerId: 'alice', amount: -150 },
+            { playerId: 'chloe', amount: 150 }
+          ]
+        }
+      ];
+    }
+
+    let state = {
+      soundOn: true,
+      players: structuredClone(INITIAL_PLAYERS),
+      logs: createInitialLogs(),
+      activeFilter: 'all',
+      selectedLogId: null,
+      scannerStream: null,
+      diceTimer: null,
+      lastDice: { d1: 4, d2: 6 }
     };
 
-    var EVENTS = [
-      { id: "gridlock", title: "Total Gridlock", desc: "All players move to Free Parking (no GO; Jail stays).", action: "Approve to apply immediately.", kind: "gridlock" },
-      { id: "house_party", title: "House Party", desc: "Your property jumps +1; neighbors drop -1.", action: "Approve, then scan a property card.", kind: "neighbors_shift" },
-      { id: "its_a_boy", title: "It's a Boy!", desc: "Your property jumps +1; neighbors drop -1.", action: "Approve, then scan a property card.", kind: "neighbors_shift" },
-      { id: "rovers_revenge", title: "Rover's Revenge", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
-      { id: "demolished", title: "Demolished", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
-      { id: "tornado_alley", title: "Tornado Alley", desc: "Any property resets to Level 1.", action: "Approve, then scan any property card.", kind: "reset_one" },
-      { id: "wibble_wobble", title: "Wibble Wobble", desc: "Two players collect $200 each.", action: "Approve, then scan first & second Bank cards.", kind: "pair_200" },
-      { id: "love_in_air", title: "Love Is in the Air", desc: "Two players collect $200 each.", action: "Approve, then scan first & second Bank cards.", kind: "pair_200" },
-      { id: "stargazing", title: "Stargazing", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
-      { id: "crime_down", title: "Crime Down", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
-      { id: "on_the_map", title: "On the Map", desc: "Color set rent jumps +1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: 1 },
-      { id: "what_a_ride", title: "What a Ride!", desc: "Rent level jumps +1 for that side of the board.", action: "Approve, then scan one of your property cards.", kind: "side_shift", delta: 1 },
-      { id: "grand_designs", title: "Grand Designs", desc: "One of your properties jumps to Level 5.", action: "Approve, then scan one of your property cards.", kind: "set_five" },
-      { id: "eww_smell", title: "Eww! What Is That Smell?", desc: "Rent level drops -1 for that side of the board.", action: "Approve, then scan one of your property cards.", kind: "side_shift", delta: -1 },
-      { id: "tis_season", title: "'Tis the Season", desc: "Color set rent drops -1.", action: "Approve, then scan one of your property cards.", kind: "color_shift", delta: -1 },
-      { id: "boom_town", title: "Boom Town", desc: "Move to any property to buy, auction, or +1.", action: "Approve, then scan a property card.", kind: "move_property" },
-      { id: "stop_presses", title: "Stop the Presses", desc: "Move to any property to buy, auction, or +1.", action: "Approve, then scan a property card.", kind: "move_property" },
-      { id: "deal_week", title: "Deal of the Week", desc: "Move to any property to buy, auction, or +1.", action: "Approve, then scan a property card.", kind: "move_property" },
-      { id: "in_the_money", title: "In the Money", desc: "Swap one of your properties with another player.", action: "Approve, then scan your property card.", kind: "swap_deed" },
-      { id: "haunted_house", title: "Haunted House", desc: "Swap one of your properties with another player.", action: "Approve, then scan your property card.", kind: "swap_deed" },
-      { id: "on_the_run", title: "On the Run", desc: "Level 1 rent only for the next 2 rent payments.", action: "Approve to activate.", kind: "marathon" },
-      { id: "highway_tax", title: "Highway Tax", desc: "Pay $50 per owned property.", action: "Approve, then scan your Bank card.", kind: "highway_tax" },
-      { id: "pick_your_own", title: "Pick Your Own", desc: "Send another player to Jail.", action: "Approve, then scan target player's Bank card.", kind: "jail_player" }
-    ];
-
-    var SOUND_FILES = { startup: "", reset: "", playerSelect: "", back: "", buy: "", rent: "", goBonus: "", auctionBid: "" };
-    var audioCtx = null, isMuted = false;
-    function ensureAudio() {
-      if (isMuted) return null;
-      if (!audioCtx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    }
-    function toggleMute() { isMuted = !isMuted; document.getElementById("muteBtn").textContent = isMuted ? "Sound: OFF" : "Sound: ON"; if (!isMuted) playCue("back"); }
-    function tone(freq, dur, delay, type, vol) {
-      var ctx = ensureAudio(); if (!ctx) return;
-      var t = ctx.currentTime + (delay || 0), osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = type || "triangle"; osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(vol || 0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + dur);
-    }
-    function playCue(key, pIdx) {
-      if (isMuted) return;
-      var file = SOUND_FILES[key];
-      if (file) { var clip = new Audio(file); clip.play().catch(function() {}); return; }
-      if (key === "startup") { tone(523, 0.09, 0, "square"); tone(659, 0.09, 0.09, "square"); tone(784, 0.16, 0.18, "square"); }
-      else if (key === "reset") { tone(659, 0.08, 0, "triangle"); tone(523, 0.08, 0.08, "triangle"); tone(392, 0.16, 0.16, "triangle"); }
-      else if (key === "playerSelect") { tone(880, 0.08, 0, "sine", 0.13); }
-      else if (key === "back") { tone(440, 0.07, 0, "sine", 0.09); }
-      else if (key === "token") {
-        var idx = (pIdx || 0) % 4;
-        if (idx === 0) { tone(330, 0.1, 0, "sawtooth", 0.09); tone(440, 0.12, 0.1, "sawtooth", 0.09); }
-        else if (idx === 1) { tone(520, 0.06, 0, "square", 0.08); tone(580, 0.06, 0.06, "square", 0.08); tone(640, 0.12, 0.12, "square", 0.08); }
-        else if (idx === 2) { tone(392, 0.12, 0, "triangle", 0.11); tone(523, 0.16, 0.12, "triangle", 0.11); }
-        else { tone(660, 0.08, 0, "sine", 0.12); tone(990, 0.14, 0.08, "sine", 0.12); }
-      } else if (key === "buy") { tone(587, 0.07, 0, "triangle"); tone(880, 0.14, 0.07, "triangle"); }
-      else if (key === "levelUp") { tone(660, 0.06, 0, "sine"); tone(880, 0.06, 0.07, "sine"); tone(1174, 0.14, 0.14, "sine"); }
-      else if (key === "rent") { tone(392, 0.09, 0, "sawtooth", 0.09); tone(293, 0.14, 0.09, "sawtooth", 0.09); }
-      else if (key === "goBonus") { tone(784, 0.07, 0, "triangle"); tone(1046, 0.08, 0.07, "triangle"); tone(1318, 0.18, 0.15, "triangle"); }
-      else if (key === "bankrupt") { tone(392, 0.18, 0, "sawtooth", 0.12); tone(330, 0.18, 0.18, "sawtooth", 0.12); tone(261, 0.25, 0.36, "sawtooth", 0.12); tone(196, 0.45, 0.62, "sawtooth", 0.12); }
-      else if (key === "auctionBid") { tone(740, 0.07, 0, "square", 0.09); }
-      else if (key === "swap") { tone(523, 0.07, 0, "triangle"); tone(392, 0.07, 0.08, "triangle"); tone(523, 0.1, 0.16, "triangle"); }
-      else { tone(600, 0.08, 0, "triangle"); tone(780, 0.1, 0.08, "triangle"); }
-    }
-    function playRepeat(key, times) { for (var i = 0; i < times; i++) { (function(step) { setTimeout(function() { playCue(key); }, step * 240); })(i); } }
-
-    var state = null, undoStack = [], undoBannerTimer = null;
-    var pendingPlayerCount = 2;
-    var debtSession = null;
-    var stream = null, scanTimer = null, lastRawCode = "", lastScanTime = 0, pending = null, auctionBid = 20;
-
-    function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
-    function pushUndo(label) {
-      if (!state) return;
-      undoStack.push({ snapshot: cloneObj(state), label: label || "last action" });
-      if (undoStack.length > 50) undoStack.shift();
-    }
-    function showUndoBanner(text) {
-      var el = document.getElementById("undoBanner");
-      el.textContent = "↩ Undid: " + text;
-      el.className = "undo-banner show";
-      if (undoBannerTimer) clearTimeout(undoBannerTimer);
-      undoBannerTimer = setTimeout(function() { el.className = "undo-banner"; }, 3000);
-    }
-    function undoLastTx() {
-      playCue("back");
-      stopMoneyRain();
-      if (!undoStack.length) {
-        showUndoBanner("Nothing to undo yet");
-        return;
-      }
-      var entry = undoStack.pop();
-      state = cloneObj(entry.snapshot);
-      debtSession = null;
-      document.getElementById("debtModal").className = "modal-backdrop";
-      closeModal();
-      clearPending();
-      render();
-      showUndoBanner(entry.label);
-    }
-
-    function openSetupModal() {
-      playCue("reset"); stopMoneyRain();
-      document.getElementById("setupModal").className = "modal-backdrop open";
-      document.getElementById("nicknameModal").className = "modal-backdrop";
-      document.getElementById("debtModal").className = "modal-backdrop";
-      closeModal(); clearPending();
-    }
-    function openNicknameModal(count) {
-      pendingPlayerCount = count;
-      playRepeat("playerSelect", count);
-      var wrap = document.getElementById("nickFields");
-      var html = "";
-      for (var i = 0; i < count; i++) {
-        html += '<div class="nick-row"><label for="nick_' + i + '">Player ' + (i + 1) + ' (' + TOKENS[i] + ')</label>' +
-          '<input id="nick_' + i + '" type="text" maxlength="18" placeholder="Player ' + (i + 1) + '" /></div>';
-      }
-      wrap.innerHTML = html;
-      document.getElementById("setupModal").className = "modal-backdrop";
-      document.getElementById("nicknameModal").className = "modal-backdrop open";
-    }
-    function backToCountModal() {
-      document.getElementById("nicknameModal").className = "modal-backdrop";
-      document.getElementById("setupModal").className = "modal-backdrop open";
-    }
-    function confirmNicknamesAndStart() {
-      var names = [];
-      for (var i = 0; i < pendingPlayerCount; i++) {
-        var inp = document.getElementById("nick_" + i);
-        var val = inp && inp.value ? inp.value.trim() : "";
-        names.push(val || ("Player " + (i + 1)));
-      }
-      initGame(pendingPlayerCount, names);
-    }
-    function initGame(count, names) {
-      stopMoneyRain();
-      var players = [];
-      for (var i = 0; i < count; i++) {
-        var label = (names && names[i] ? names[i] : ("Player " + (i + 1))) + " (" + TOKENS[i] + ")";
-        players.push({ name: label, balance: START_BALANCE, inJail: false, bankrupt: false });
-      }
-      state = { players: players, owners: {}, levels: {}, setBonusApplied: {}, marathonLeft: 0, gameOver: false, logs: ["New " + count + "-player game started ($1,500 each)."] };
-      undoStack = []; pending = null; debtSession = null;
-      document.getElementById("setupModal").className = "modal-backdrop";
-      document.getElementById("nicknameModal").className = "modal-backdrop";
-      playCue("goBonus");
-      render();
-    }
-
-    function logMsg(msg) { if (!state) return; state.logs.unshift("[" + new Date().toLocaleTimeString() + "] " + msg); if (state.logs.length > 80) state.logs = state.logs.slice(0, 80); render(); }
-    function setDebug(t) { document.getElementById("debugBar").textContent = t; }
-    function setPending(obj) { pending = obj; var el = document.getElementById("pendingBanner"); el.textContent = obj.prompt; el.className = "pending-banner show"; }
-    function clearPending() { pending = null; var el = document.getElementById("pendingBanner"); el.textContent = ""; el.className = "pending-banner"; }
-    function showModal(title, desc, actionText, buttons) {
-      if (debtSession) return;
-      document.getElementById("modalTitle").textContent = title;
-      document.getElementById("modalDesc").textContent = desc || "";
-      document.getElementById("modalAction").textContent = actionText || "";
-      var wrap = document.getElementById("modalActions"); wrap.innerHTML = "";
-      for (var i = 0; i < buttons.length; i++) {
-        (function(cfg) { var b = document.createElement("button"); b.textContent = cfg.label; b.className = cfg.cls || ""; b.onclick = cfg.onClick; wrap.appendChild(b); })(buttons[i]);
-      }
-      document.getElementById("cardModal").className = "modal-backdrop open";
-    }
-    function closeModal() { document.getElementById("cardModal").className = "modal-backdrop"; }
-    function findById(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
-    function findIndexById(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }
-    function parseQrPayload(raw) { if (!raw) return null; var p = String(raw).trim().split(":"); return p.length === 2 ? { type: p[0].toUpperCase(), id: p[1], raw: String(raw).trim() } : { type: "UNKNOWN", id: raw, raw: raw }; }
-
-    function applyColorSetBonusIfCompleted(color) {
-      if (state.setBonusApplied[color]) return;
-      var group = [], ownersMap = {}, distinctOwners = 0;
-      for (var i = 0; i < DEEDS.length; i++) {
-        if (DEEDS[i].color === color) {
-          group.push(DEEDS[i]);
-          var o = state.owners[DEEDS[i].id];
-          if (o === undefined) return;
-          if (!ownersMap[o]) { ownersMap[o] = true; distinctOwners++; }
-        }
-      }
-      var jump = (distinctOwners === 1) ? 2 : 1;
-      for (var j = 0; j < group.length; j++) { var did = group[j].id; state.levels[did] = Math.min(5, (state.levels[did] || 1) + jump); }
-      state.setBonusApplied[color] = true;
-      playRepeat("levelUp", group.length);
-      logMsg("Color set completed (" + color + "): rent jumped +" + jump + " level(s).");
-    }
-
-    function countOwnedBy(pIdx) { var c = 0; for (var i = 0; i < DEEDS.length; i++) if (state.owners[DEEDS[i].id] === pIdx) c++; return c; }
-
-    function computeStandings() {
-      var rows = [];
-      for (var i = 0; i < state.players.length; i++) {
-        var p = state.players[i], propVal = 0, maxDeed = 0;
-        for (var d = 0; d < DEEDS.length; d++) {
-          if (state.owners[DEEDS[d].id] === i) { propVal += DEEDS[d].price; if (DEEDS[d].price > maxDeed) maxDeed = DEEDS[d].price; }
-        }
-        rows.push({ idx: i, name: p.name, cash: p.balance, propVal: propVal, total: p.balance + propVal, maxDeed: maxDeed, bankrupt: p.bankrupt });
-      }
-      rows.sort(function(a, b) { return (b.total - a.total) || (b.maxDeed - a.maxDeed); });
-      return rows;
-    }
-
-    function startMoneyRain() {
-      var wrap = document.getElementById("moneyRain");
-      wrap.innerHTML = "";
-      wrap.className = "active";
-      var icons = ["💵", "💰", "💲", "🤑", "💸"];
-      for (var i = 0; i < 65; i++) {
-        var el = document.createElement("div");
-        el.className = "bill";
-        el.textContent = icons[i % icons.length];
-        el.style.left = Math.random() * 100 + "vw";
-        el.style.animationDuration = (2.4 + Math.random() * 2.8) + "s";
-        el.style.animationDelay = (Math.random() * 1.4) + "s";
-        el.style.fontSize = (24 + Math.random() * 22) + "px";
-        wrap.appendChild(el);
-      }
-    }
-    function stopMoneyRain() {
-      var wrap = document.getElementById("moneyRain");
-      wrap.className = "";
-      wrap.innerHTML = "";
-    }
-
-    function openStandingsModal(isBankruptcy) {
-      if (!state) return;
-      closeModal();
-      document.getElementById("debtModal").className = "modal-backdrop";
-      if (isBankruptcy) { playCue("bankrupt"); startMoneyRain(); }
-      else { playCue("goBonus"); }
-      var rows = computeStandings(), lines = [];
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        lines.push("#" + (i + 1) + " " + r.name + ": $" + r.total + " ($" + r.cash + " cash + $" + r.propVal + " deeds)" + (r.bankrupt ? " [BANKRUPT]" : ""));
-      }
-      showModal(
-        isBankruptcy ? "BANKRUPTCY — GAME OVER!" : "Final Wealth Standings",
-        lines.join(" • "),
-        "Winner: " + rows[0].name,
-        [
-          { label: "New Game", cls: "ok", onClick: function() { stopMoneyRain(); openSetupModal(); } },
-          { label: "Close", cls: "secondary", onClick: function() { stopMoneyRain(); closeModal(); } }
-        ]
-      );
-    }
-
-    /* Interactive Debt Modal */
-    function openDebtModal(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel) {
-      closeModal();
-      var p = state.players[pIdx];
-      debtSession = {
-        pIdx: pIdx,
-        creditorIdx: creditorIdx,
-        totalOwed: totalOwed || Math.abs(p.balance),
-        preTxSnapshot: preTxSnapshot,
-        reasonLabel: reasonLabel || "debt",
-        transferred: []
-      };
-      renderDebtModal();
-      document.getElementById("debtModal").className = "modal-backdrop open";
-    }
-    function renderDebtModal() {
-      if (!debtSession) return;
-      var p = state.players[debtSession.pIdx];
-      var diff = p.balance;
-      var targetName = (debtSession.creditorIdx !== null && debtSession.creditorIdx !== undefined)
-        ? state.players[debtSession.creditorIdx].name : "the Bank";
-
-      document.getElementById("debtTitle").textContent = p.name + " is in Debt to " + targetName;
-      var diffEl = document.getElementById("debtDiff");
-      diffEl.textContent = (diff < 0 ? "-$" : "+$") + Math.abs(diff);
-      diffEl.className = "debt-diff" + (diff >= 0 ? " cleared" : "");
-
-      document.getElementById("debtSub").textContent =
-        "Total owed: $" + debtSession.totalOwed + " • " + (diff < 0 ? "Scan properties you want to transfer" : "Debt covered! Tap Confirm Debt");
-      document.getElementById("debtTransferredTitle").textContent = "Transferred to " + targetName;
-
-      var ownedHtml = "", ownedCount = 0;
-      for (var i = 0; i < DEEDS.length; i++) {
-        var d = DEEDS[i];
-        if (state.owners[d.id] === debtSession.pIdx) {
-          ownedCount++;
-          ownedHtml += '<div class="debt-item" style="border-left-color:' + d.hex + ';">' +
-            '<span><strong>' + d.name + '</strong> ($' + d.price + ')</span>' +
-            '<button class="warn" onclick="transferDebtDeed(\'' + d.id + '\')">Transfer</button></div>';
-        }
-      }
-      document.getElementById("debtOwnedList").innerHTML = ownedHtml || '<div class="muted">No properties left.</div>';
-
-      var trHtml = "";
-      for (var j = 0; j < debtSession.transferred.length; j++) {
-        var td = debtSession.transferred[j];
-        trHtml += '<div class="debt-item" style="border-left-color:' + td.hex + ';">' +
-          '<span><strong>' + td.name + '</strong> ($' + td.price + ')</span>' +
-          '<span style="color:#22c55e; font-weight:700;">✓</span></div>';
-      }
-      document.getElementById("debtTransferredList").innerHTML = trHtml || '<div class="muted">None transferred yet.</div>';
-
-      var finBtn = document.getElementById("debtFinishBtn");
-      if (diff >= 0) {
-        finBtn.textContent = "Confirm Debt Cleared";
-        finBtn.className = "btn-approve-big";
-      } else if (ownedCount === 0) {
-        finBtn.textContent = "Declare BANKRUPTCY";
-        finBtn.className = "btn-deny-small";
-      } else {
-        finBtn.textContent = "Need $" + Math.abs(diff) + " more";
-        finBtn.className = "btn-approve-big";
-      }
-    }
-    function transferDebtDeed(deedId) {
-      if (!debtSession) return;
-      var deed = findById(DEEDS, deedId);
-      if (!deed || state.owners[deed.id] !== debtSession.pIdx) return;
-      var p = state.players[debtSession.pIdx];
-      if (debtSession.creditorIdx !== null && debtSession.creditorIdx !== undefined) {
-        state.owners[deed.id] = debtSession.creditorIdx;
-      } else {
-        delete state.owners[deed.id];
-        delete state.levels[deed.id];
-      }
-      p.balance += deed.price;
-      debtSession.transferred.push({ id: deed.id, name: deed.name, price: deed.price, hex: deed.hex });
-      playCue("swap");
-      render();
-      renderDebtModal();
-    }
-    function cancelDebt() {
-      if (!debtSession) return;
-      state = cloneObj(debtSession.preTxSnapshot);
-      var lbl = debtSession.reasonLabel;
-      debtSession = null;
-      document.getElementById("debtModal").className = "modal-backdrop";
-      playCue("back");
-      render();
-      showUndoBanner("Canceled " + lbl);
-    }
-    function finishDebt() {
-      if (!debtSession) return;
-      var p = state.players[debtSession.pIdx];
-      var ownedLeft = countOwnedBy(debtSession.pIdx);
-      if (p.balance < 0 && ownedLeft > 0) {
-        playCue("rent");
-        return;
-      }
-      var countTransferred = debtSession.transferred.length;
-      debtSession = null;
-      document.getElementById("debtModal").className = "modal-backdrop";
-      if (p.balance < 0 && ownedLeft === 0) {
-        p.bankrupt = true;
-        state.gameOver = true;
-        logMsg(p.name + " declared BANKRUPTCY! Game Over.");
-        render();
-        openStandingsModal(true);
-        return;
-      }
-      logMsg(p.name + " cleared debt by transferring " + countTransferred + " property card(s).");
-      playCue("buy");
-      render();
-    }
-
-    function maybeTriggerDebt(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel) {
-      if (state.players[pIdx].balance < 0) {
-        openDebtModal(pIdx, creditorIdx, totalOwed, preTxSnapshot, reasonLabel);
-        return true;
-      }
-      return false;
-    }
-
-    function handleDecodedCard(raw) {
-      if (!state) return;
-      var parsed = parseQrPayload(raw);
-      if (!parsed) return;
-      if (debtSession) {
-        if (parsed.type === "DEED") {
-          transferDebtDeed(parsed.id);
-        }
-        return;
-      }
-      if (parsed.type === "BANK") {
-        var pIdx = parseInt(parsed.id, 10) - 1;
-        if (isNaN(pIdx) || pIdx < 0 || pIdx >= state.players.length) return;
-        playCue("token", pIdx);
-        setDebug("DEBUG • BANK • " + state.players[pIdx].name);
-        handleBankCard(pIdx);
-      } else if (parsed.type === "DEED") {
-        var deed = findById(DEEDS, parsed.id);
-        if (!deed) return;
-        playCue("back");
-        setDebug("DEBUG • DEED • " + deed.name);
-        handleDeedCard(deed);
-      } else if (parsed.type === "EVENT") {
-        var ev = findById(EVENTS, parsed.id);
-        if (!ev) return;
-        playCue("event_" + ev.id);
-        setDebug("DEBUG • EVENT • " + ev.title);
-        handleEventCard(ev);
+    // =========================================================================
+    // Audio (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(freq = 520, duration = 0.09, type = 'sine') {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
       }
     }
 
-    function handleEventCard(ev) {
-      clearPending();
-      showModal("Event: " + ev.title, ev.desc, ev.action, [
-        {
-          label: "APPROVE", cls: "btn-approve-big",
-          onClick: function() {
-            closeModal();
-            if (ev.kind === "gridlock") {
-              pushUndo("Event: " + ev.title);
-              logMsg("Total Gridlock: all players moved to Free Parking (Jail stays).");
-              showModal("Total Gridlock", "All players moved to Free Parking. Jail stays.", "", [{ label: "OK", cls: "ok", onClick: closeModal }]);
-            } else if (ev.kind === "marathon") {
-              pushUndo("Event: " + ev.title);
-              state.marathonLeft = 2;
-              logMsg("On the Run: next 2 rent payments are Level 1.");
-              render();
-              showModal("On the Run", "Level 1 rent active for the next 2 rent payments.", "", [{ label: "OK", cls: "ok", onClick: closeModal }]);
-            } else if (ev.kind === "pair_200") {
-              setPending({ kind: "pair_200", ev: ev, firstPlayer: null, prompt: ev.title + ": Scan first player's Bank card." });
-            } else if (ev.kind === "highway_tax" || ev.kind === "jail_player") {
-              setPending({ kind: ev.kind, ev: ev, prompt: ev.title + ": Scan target player's Bank card." });
-            } else {
-              setPending({ kind: "event_deed", ev: ev, prompt: ev.title + ": Scan a Title Deed card." });
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const btn = document.getElementById('soundToggleBtn');
+      btn.textContent = state.soundOn ? 'Sound: ON' : 'Sound: OFF';
+      showToast(state.soundOn ? '🔊' : '🔇', state.soundOn ? 'Sound enabled' : 'Sound muted');
+    }
+
+    // =========================================================================
+    // Toast Helper
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(icon, message) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // Rendering Players, Selects & Logs
+    // =========================================================================
+    function renderAll() {
+      renderPlayers();
+      populateTransferSelects();
+      renderLogs();
+      updateUndoLastButton();
+    }
+
+    function renderPlayers() {
+      const grid = document.getElementById('playersGrid');
+      grid.innerHTML = state.players.map(p => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${p.color} flex items-center justify-center font-extrabold text-white text-sm shadow">
+                ${p.name[0]}
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">${p.name}</div>
+                <div class="text-[11px] font-mono text-slate-400">${p.cardCode}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-emerald-300">$${p.balance}M</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${p.deeds.length
+              ? p.deeds.map(d => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30">${d}</span>`).join('')
+              : `<span class="text-[11px] text-slate-500 italic">No deeds owned</span>`
             }
-          }
-        },
-        { label: "Deny", cls: "btn-deny-small", onClick: function() { logMsg("Denied event: " + ev.title); closeModal(); } }
-      ]);
+          </div>
+        </div>
+      `).join('');
     }
 
-    function handleDeedCard(deed) {
-      if (pending && pending.kind === "location_move") {
-        var mover = pending.playerIdx; clearPending();
-        var curOwner = state.owners[deed.id];
-        if (curOwner === undefined) openBuyOrAuction(deed, mover);
-        else if (curOwner === mover) {
-          pushUndo("Location +1 on " + deed.name);
-          state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          playCue("levelUp");
-          logMsg("Location move: " + state.players[mover].name + " raised " + deed.name + " to Level " + state.levels[deed.id] + ".");
-          render();
-        } else {
-          setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (" + state.players[curOwner].name + "): Scan Bank card to pay rent." });
-        }
+    function populateTransferSelects() {
+      const fromSel = document.getElementById('fromPlayer');
+      const toSel = document.getElementById('toPlayer');
+      const prevFrom = fromSel.value;
+      const prevTo = toSel.value;
+
+      const options = [
+        `<option value="bank">🏦 Bank</option>`,
+        ...state.players.map(p => `<option value="${p.id}">${p.name} ($${p.balance}M)</option>`)
+      ].join('');
+
+      fromSel.innerHTML = options;
+      toSel.innerHTML = options;
+
+      if (prevFrom) fromSel.value = prevFrom;
+      if (prevTo) toSel.value = prevTo;
+      else toSel.value = 'bob';
+    }
+
+    const LOG_STYLES = {
+      transfer: { badge: 'Transfer', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', border: 'border-l-emerald-400', icon: '💸' },
+      deed:     { badge: 'Deed',     cls: 'bg-violet-500/15 text-violet-300 border-violet-500/35',   border: 'border-l-violet-400',  icon: '🏠' },
+      event:    { badge: 'Event',    cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35',     border: 'border-l-amber-400',   icon: '⚡' },
+      dice:     { badge: 'Dice',     cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35',           border: 'border-l-sky-400',     icon: '🎲' },
+      reset:    { badge: 'Reset',    cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35',       border: 'border-l-rose-400',    icon: '🔄' }
+    };
+
+    function setLogFilter(filter) {
+      state.activeFilter = filter;
+      document.querySelectorAll('.log-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? 'log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500 text-white cursor-pointer'
+          : 'log-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+      });
+      renderLogs();
+    }
+
+    function getFilteredLogs() {
+      const q = document.getElementById('logSearchInput').value.trim().toLowerCase();
+      return state.logs.filter(log => {
+        const matchesFilter = state.activeFilter === 'all' || log.type === state.activeFilter;
+        const matchesQuery = !q ||
+          log.title.toLowerCase().includes(q) ||
+          log.detail.toLowerCase().includes(q) ||
+          (log.cardCode || '').toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('activityLogList');
+      const filtered = getFilteredLogs();
+      document.getElementById('logCountBadge').textContent = state.logs.length;
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">No matching activity logs.</div>`;
         return;
       }
 
-      if (pending && pending.kind === "event_deed") {
-        var ev = pending.ev, idx = findIndexById(DEEDS, deed.id), owner = state.owners[deed.id];
-        pushUndo("Event: " + ev.title);
-        if (ev.kind === "reset_one") {
-          state.levels[deed.id] = 1; playCue("rent"); logMsg(ev.title + ": " + deed.name + " reset to Level 1.");
-        } else if (ev.kind === "set_five") {
-          state.levels[deed.id] = 5; playRepeat("levelUp", 2); logMsg(ev.title + ": " + deed.name + " jumped to Level 5.");
-        } else if (ev.kind === "side_shift") {
-          var targetSide = BOARD_SIDES[deed.id];
-          for (var s = 0; s < DEEDS.length; s++) {
-            var sd = DEEDS[s].id;
-            if (BOARD_SIDES[sd] === targetSide && state.owners[sd] !== undefined) state.levels[sd] = Math.min(5, Math.max(1, (state.levels[sd] || 1) + ev.delta));
-          }
-          playCue(ev.delta > 0 ? "levelUp" : "rent"); logMsg(ev.title + ": Side " + targetSide + " shifted " + (ev.delta > 0 ? "+1" : "-1") + ".");
-        } else if (ev.kind === "color_shift") {
-          for (var i = 0; i < DEEDS.length; i++) {
-            if (DEEDS[i].color === deed.color && state.owners[DEEDS[i].id] !== undefined) state.levels[DEEDS[i].id] = Math.min(5, Math.max(1, (state.levels[DEEDS[i].id] || 1) + ev.delta));
-          }
-          playCue(ev.delta > 0 ? "levelUp" : "rent"); logMsg(ev.title + ": " + deed.color + " set shifted " + (ev.delta > 0 ? "+1" : "-1") + ".");
-        } else if (ev.kind === "neighbors_shift") {
-          if (owner !== undefined) state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          var prev = DEEDS[(idx - 1 + DEEDS.length) % DEEDS.length], next = DEEDS[(idx + 1) % DEEDS.length];
-          if (prev && state.owners[prev.id] !== undefined) state.levels[prev.id] = Math.max(1, (state.levels[prev.id] || 1) - 1);
-          if (next && state.owners[next.id] !== undefined) state.levels[next.id] = Math.max(1, (state.levels[next.id] || 1) - 1);
-          playCue("levelUp"); logMsg(ev.title + ": " + deed.name + " +1; neighbors -1.");
-        } else if (ev.kind === "swap_deed") {
-          if (owner === undefined) { undoStack.pop(); clearPending(); return; }
-          playCue("swap");
-          setPending({ kind: "swap_second", firstDeed: deed, prompt: "Scan another player's property card to swap with " + deed.name + "." });
-          render(); return;
-        } else if (ev.kind === "move_property") {
-          undoStack.pop(); clearPending();
-          if (owner === undefined) { openBuyOrAuction(deed); return; }
-          pushUndo("Event: " + ev.title + " (" + deed.name + ")");
-          state.levels[deed.id] = Math.min(5, (state.levels[deed.id] || 1) + 1);
-          playCue("levelUp"); logMsg(ev.title + ": " + deed.name + " raised +1.");
-        }
-        clearPending(); render(); return;
+      list.innerHTML = filtered.map(log => {
+        const style = LOG_STYLES[log.type] || LOG_STYLES.event;
+        return `
+          <button
+            type="button"
+            onclick="openLogDetailModal('${log.id}')"
+            class="w-full text-left bg-slate-900/85 hover:bg-slate-800/90 border border-slate-800 border-l-4 ${style.border} rounded-xl p-3 transition cursor-pointer ${log.undone ? 'opacity-50 line-through' : ''}"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span>${style.icon}</span>
+                <span class="font-bold text-sm text-white">${log.title}</span>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${style.cls}">${style.badge}</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">${log.detail}</p>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 font-mono">
+              <span>${log.cardCode || 'SYSTEM'}</span>
+              <span>${log.undone ? 'UNDONE' : log.time}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateUndoLastButton() {
+      const btn = document.getElementById('undoLastBtn');
+      const hasActive = state.logs.some(l => !l.undone && l.deltas && l.deltas.length);
+      btn.disabled = !hasActive;
+      btn.classList.toggle('opacity-50', !hasActive);
+    }
+
+    // =========================================================================
+    // Banking Operations
+    // =========================================================================
+    function handleTransfer(e) {
+      e.preventDefault();
+      const fromId = document.getElementById('fromPlayer').value;
+      const toId = document.getElementById('toPlayer').value;
+      const amount = Number(document.getElementById('transferAmount').value);
+
+      if (fromId === toId || amount <= 0) {
+        showToast('⚠️', 'Choose two different accounts and a positive amount.');
+        return;
       }
 
-      if (pending && pending.kind === "swap_second") {
-        var d1 = pending.firstDeed, d2 = deed, o1 = state.owners[d1.id], o2 = state.owners[d2.id];
-        if (o1 !== undefined && o2 !== undefined && o1 !== o2) {
-          state.owners[d1.id] = o2; state.owners[d2.id] = o1;
-          var l1 = state.levels[d1.id] || 1, l2 = state.levels[d2.id] || 1;
-          state.levels[d1.id] = l2; state.levels[d2.id] = l1;
-          playRepeat("swap", 2);
-          logMsg("Swapped " + d1.name + " with " + d2.name + ".");
-        }
-        clearPending(); render(); return;
+      const deltas = [];
+      let fromLabel = 'Bank';
+      let toLabel = 'Bank';
+
+      if (fromId !== 'bank') {
+        const p = state.players.find(pl => pl.id === fromId);
+        p.balance -= amount;
+        fromLabel = p.name;
+        deltas.push({ playerId: p.id, amount: -amount });
+      }
+      if (toId !== 'bank') {
+        const p = state.players.find(pl => pl.id === toId);
+        p.balance += amount;
+        toLabel = p.name;
+        deltas.push({ playerId: p.id, amount });
       }
 
-      clearPending();
-      var ownerIdx = state.owners[deed.id];
-      if (ownerIdx === undefined) openBuyOrAuction(deed);
-      else {
-        var lvl = state.levels[deed.id] || 1, rent = state.marathonLeft > 0 ? deed.rents[0] : deed.rents[lvl - 1];
-        setPending({ kind: "owned_deed", deed: deed, prompt: deed.name + " (" + state.players[ownerIdx].name + " • Level " + lvl + " • $" + rent + "): Scan a Bank card." });
-        showModal(deed.name, state.players[ownerIdx].name + " • Level " + lvl + " ($" + rent + ")", "Scan owner to level up, or another player to pay rent.", [{ label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }]);
+      const cardCode = fromId !== 'bank'
+        ? state.players.find(pl => pl.id === fromId).cardCode
+        : 'BANK-SYSTEM';
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        type: 'transfer',
+        cardCode,
+        title: 'Player Transfer',
+        detail: `${fromLabel} sent $${amount}M to ${toLabel}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        undone: false,
+        deltas
+      });
+
+      playTone(640, 0.12, 'triangle');
+      showToast('💸', `Transferred $${amount}M`);
+      renderAll();
+    }
+
+    function processDeedCard() {
+      const [cardCode, name, costStr] = document.getElementById('deedSelect').value.split('|');
+      const cost = Number(costStr);
+      const buyer = state.players[0]; // Alice as default quick buyer
+      buyer.balance -= cost;
+      buyer.deeds.push(name);
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        type: 'deed',
+        cardCode,
+        title: `${name} Purchased`,
+        detail: `${buyer.name} bought ${name} for $${cost}M`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        undone: false,
+        deltas: [{ playerId: buyer.id, amount: -cost, deed: name }]
+      });
+
+      playTone(720, 0.12, 'sine');
+      showToast('🏠', `${buyer.name} bought ${name}`);
+      renderAll();
+    }
+
+    function processEventCard() {
+      const [cardCode, title, deltaStr] = document.getElementById('eventSelect').value.split('|');
+      const delta = Number(deltaStr);
+      const player = state.players[0];
+      player.balance += delta;
+
+      state.logs.unshift({
+        id: 'log-' + Date.now(),
+        type: 'event',
+        cardCode,
+        title,
+        detail: `${player.name} ${delta >= 0 ? '+' : ''}$${delta}M`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        undone: false,
+        deltas: [{ playerId: player.id, amount: delta }]
+      });
+
+      playTone(delta >= 0 ? 780 : 320, 0.14, 'triangle');
+      showToast('⚡', `${title} applied`);
+      renderAll();
+    }
+
+    // =========================================================================
+    // Dice Roll Modal & Pip Rendering
+    // =========================================================================
+    const PIP_LAYOUTS = {
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    function drawDieFace(el, value) {
+      const active = new Set(PIP_LAYOUTS[value] || PIP_LAYOUTS[1]);
+      let html = '';
+      for (let i = 0; i < 9; i++) {
+        if (active.has(i)) {
+          html += `<span class="dice-pip ${value === 1 ? 'red' : ''}"></span>`;
+        } else {
+          html += `<span></span>`;
+        }
+      }
+      el.innerHTML = html;
+    }
+
+    function openDiceRollModal() {
+      const modal = document.getElementById('diceModal');
+      const die1 = document.getElementById('die1');
+      const die2 = document.getElementById('die2');
+      const okBtn = document.getElementById('diceOkBtn');
+
+      modal.classList.remove('hidden');
+      okBtn.disabled = true;
+      die1.classList.add('dice-rolling');
+      die2.classList.add('dice-rolling');
+      document.getElementById('diceModalTitle').textContent = 'Rolling Dice...';
+      document.getElementById('diceReadout').textContent = 'Die 1: — · Die 2: —';
+      document.getElementById('diceTotal').textContent = 'Please wait...';
+
+      let ticks = 0;
+      clearInterval(state.diceTimer);
+      state.diceTimer = setInterval(() => {
+        ticks++;
+        const r1 = Math.floor(Math.random() * 6) + 1;
+        const r2 = Math.floor(Math.random() * 6) + 1;
+        drawDieFace(die1, r1);
+        drawDieFace(die2, r2);
+        playTone(300 + ticks * 35, 0.04, 'square');
+
+        if (ticks >= 10) {
+          clearInterval(state.diceTimer);
+          const final1 = Math.floor(Math.random() * 6) + 1;
+          const final2 = Math.floor(Math.random() * 6) + 1;
+          state.lastDice = { d1: final1, d2: final2 };
+
+          die1.classList.remove('dice-rolling');
+          die2.classList.remove('dice-rolling');
+          drawDieFace(die1, final1);
+          drawDieFace(die2, final2);
+
+          document.getElementById('diceModalTitle').textContent = 'Dice Rolled!';
+          document.getElementById('diceReadout').textContent = `Die 1: ${final1}  ·  Die 2: ${final2}`;
+          document.getElementById('diceTotal').textContent = `Total: ${final1 + final2}${final1 === final2 ? ' · Doubles!' : ''}`;
+          okBtn.disabled = false;
+
+          state.logs.unshift({
+            id: 'log-' + Date.now(),
+            type: 'dice',
+            cardCode: 'DICE-ROLL',
+            title: `Rolled ${final1} & ${final2}`,
+            detail: `Total ${final1 + final2}${final1 === final2 ? ' (Doubles)' : ''}`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            undone: false,
+            deltas: []
+          });
+          renderLogs();
+          playTone(840, 0.16, 'sine');
+        }
+      }, 75);
+    }
+
+    function closeDiceRollModal() {
+      clearInterval(state.diceTimer);
+      document.getElementById('diceModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // QR Code Companion Modal
+    // =========================================================================
+    function openQrModal() {
+      document.getElementById('qrModal').classList.remove('hidden');
+      updateQrCode();
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    function updateQrCode() {
+      const input = document.getElementById('qrUrlInput');
+      const url = (input.value || 'https://monopoly-qr.example.app').trim();
+      document.getElementById('qrUrlPreview').textContent = url;
+      document.getElementById('qrOpenLink').href = url;
+
+      // Deterministic visual QR-like matrix on canvas
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      const cells = 21;
+      const size = canvas.width / cells;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let hash = 0;
+      for (let i = 0; i < url.length; i++) hash = ((hash << 5) - hash) + url.charCodeAt(i);
+
+      const drawFinder = (gx, gy) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(gx * size, gy * size, 7 * size, 7 * size);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect((gx + 1) * size, (gy + 1) * size, 5 * size, 5 * size);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect((gx + 2) * size, (gy + 2) * size, 3 * size, 3 * size);
+      };
+
+      drawFinder(0, 0);
+      drawFinder(cells - 7, 0);
+      drawFinder(0, cells - 7);
+
+      ctx.fillStyle = '#0f172a';
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          const inFinder = (r < 8 && c < 8) || (r < 8 && c >= cells - 8) || (r >= cells - 8 && c < 8);
+          if (inFinder) continue;
+          const v = Math.abs(Math.sin(hash + r * 31 + c * 17));
+          if (v > 0.52) {
+            ctx.fillRect(c * size, r * size, size - 0.5, size - 0.5);
+          }
+        }
       }
     }
 
-    function openBuyOrAuction(deed, presetBuyerIdx) {
-      showModal(deed.name + " (Unowned)", "Price: $" + deed.price + " • Level 1 Rent: $" + deed.rents[0], "Buy or Auction?", [
+    // =========================================================================
+    // Camera Card Scanner & Scan Results
+    // =========================================================================
+    async function openCardScannerModal() {
+      document.getElementById('scannerModal').classList.remove('hidden');
+      const video = document.getElementById('scannerVideo');
+      const statusText = document.getElementById('scannerStatusText');
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          state.scannerStream = stream;
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          statusText.textContent = 'Camera active — align card inside frame';
+        } catch (err) {
+          video.classList.add('hidden');
+          statusText.textContent = 'Camera unavailable or denied — use simulated scan below';
+        }
+      } else {
+        video.classList.add('hidden');
+        statusText.textContent = 'Camera API not supported — use simulated scan below';
+      }
+    }
+
+    function closeCardScannerModal() {
+      if (state.scannerStream) {
+        state.scannerStream.getTracks().forEach(t => t.stop());
+        state.scannerStream = null;
+      }
+      document.getElementById('scannerModal').classList.add('hidden');
+    }
+
+    function scanCardCode(cardCode, label) {
+      closeCardScannerModal();
+      const matches = state.logs.filter(l => (l.cardCode || '').toUpperCase() === cardCode.toUpperCase());
+
+      document.getElementById('scanResultsTitle').textContent = `${label} (${matches.length} found)`;
+      const list = document.getElementById('scanResultsList');
+
+      if (!matches.length) {
+        list.innerHTML = `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 text-center space-y-1">
+            <p class="text-sm font-bold text-slate-200">No processed logs yet</p>
+            <p class="text-xs text-slate-400">Card <span class="font-mono">${cardCode}</span> has not appeared in the activity log.</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML = matches.map(log => {
+          const style = LOG_STYLES[log.type] || LOG_STYLES.event;
+          return `
+            <button
+              type="button"
+              onclick="closeScanResultsModal(); openLogDetailModal('${log.id}')"
+              class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-800 border-l-4 ${style.border} rounded-xl p-3.5 transition cursor-pointer"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-white">${style.icon} ${log.title}</span>
+                <span class="text-xs text-slate-400">${log.time}</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">${log.detail}</p>
+            </button>
+          `;
+        }).join('');
+      }
+
+      playTone(680, 0.12, 'sine');
+      document.getElementById('scanResultsModal').classList.remove('hidden');
+    }
+
+    function closeScanResultsModal() {
+      document.getElementById('scanResultsModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // Log Detail & Undo Warning Flow (Yes / No)
+    // =========================================================================
+    function openLogDetailModal(logId) {
+      const log = state.logs.find(l => l.id === logId);
+      if (!log) return;
+      state.selectedLogId = logId;
+
+      const style = LOG_STYLES[log.type] || LOG_STYLES.event;
+      document.getElementById('logDetailContent').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-white">${style.icon} ${log.title}</span>
+          <span class="text-xs font-mono text-slate-400">${log.cardCode}</span>
+        </div>
+        <p class="text-slate-300">${log.detail}</p>
+        <p class="text-xs text-slate-500">Time: ${log.time} · Status: ${log.undone ? 'Undone' : 'Active'}</p>
+      `;
+
+      document.getElementById('undoWarningBox').classList.add('hidden');
+      const actions = document.getElementById('logDetailActions');
+      actions.classList.toggle('hidden', log.undone);
+
+      document.getElementById('logDetailModal').classList.remove('hidden');
+    }
+
+    function closeLogDetailModal() {
+      document.getElementById('logDetailModal').classList.add('hidden');
+      state.selectedLogId = null;
+    }
+
+    function showUndoWarningForSelected() {
+      document.getElementById('undoWarningBox').classList.remove('hidden');
+      document.getElementById('logDetailActions').classList.add('hidden');
+    }
+
+    function confirmUndoSelectedLog(confirmed) {
+      if (!confirmed) {
+        document.getElementById('undoWarningBox').classList.add('hidden');
+        document.getElementById('logDetailActions').classList.remove('hidden');
+        showToast('ℹ️', 'Undo cancelled');
+        return;
+      }
+
+      const log = state.logs.find(l => l.id === state.selectedLogId);
+      if (log && !log.undone) {
+        revertLogDeltas(log);
+        log.undone = true;
+        playTone(300, 0.14, 'sawtooth');
+        showToast('↩️', `Undid "${log.title}"`);
+      }
+
+      closeLogDetailModal();
+      renderAll();
+    }
+
+    function requestUndoLast() {
+      const latest = state.logs.find(l => !l.undone);
+      if (!latest) return;
+      openLogDetailModal(latest.id);
+      showUndoWarningForSelected();
+    }
+
+    function revertLogDeltas(log) {
+      if (!log.deltas) return;
+      for (const d of log.deltas) {
+        const player = state.players.find(p => p.id === d.playerId);
+        if (!player) continue;
+        player.balance -= d.amount;
+        if (d.deed) {
+          const idx = player.deeds.indexOf(d.deed);
+          if (idx !== -1) player.deeds.splice(idx, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // Standings & Reset Confirmation (Are you sure? Yes / No)
+    // =========================================================================
+    function openStandingsModal() {
+      const sorted = [...state.players].sort((a, b) => b.balance - a.balance);
+      document.getElementById('standingsList').innerHTML = sorted.map((p, i) => `
+        <div class="flex items-center justify-between bg-slate-900/85 border border-slate-800 rounded-2xl px-4 py-3">
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-extrabold text-amber-400">#${i + 1}</span>
+            <div>
+              <div class="font-bold text-white text-sm">${p.name}</div>
+              <div class="text-xs text-slate-400">${p.deeds.length} deed(s)</div>
+            </div>
+          </div>
+          <span class="font-extrabold text-emerald-300 text-base">$${p.balance}M</span>
+        </div>
+      `).join('');
+      document.getElementById('standingsModal').classList.remove('hidden');
+    }
+
+    function closeStandingsModal() {
+      document.getElementById('standingsModal').classList.add('hidden');
+    }
+
+    function openResetConfirmModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function confirmResetGame(confirmed) {
+      document.getElementById('resetModal').classList.add('hidden');
+      if (!confirmed) {
+        showToast('ℹ️', 'Game reset cancelled');
+        return;
+      }
+
+      state.players = structuredClone(INITIAL_PLAYERS);
+      state.logs = [
         {
-          label: "Buy ($" + deed.price + ")", cls: "btn-approve-big",
-          onClick: function() {
-            closeModal();
-            setPending({ kind: "buy", deed: deed, prompt: "Buying " + deed.name + " ($" + deed.price + "): Scan your Bank card." });
-            if (presetBuyerIdx !== undefined) handleBankCard(presetBuyerIdx);
-          }
-        },
-        { label: "Auction", cls: "warn", onClick: function() { auctionBid = 20; playCue("auctionBid"); openAuctionModal(deed); } }
-      ]);
-    }
-
-    function openAuctionModal(deed) {
-      showModal("Auction: " + deed.name, "Bid: $" + auctionBid, "Raise by $20 or sell to winner.", [
-        { label: "Bid +$20", cls: "warn", onClick: function() { auctionBid += 20; playCue("auctionBid"); openAuctionModal(deed); } },
-        { label: "Sell ($" + auctionBid + ")", cls: "ok", onClick: function() { playCue("buy"); closeModal(); setPending({ kind: "auction_sell", deed: deed, price: auctionBid, prompt: "Winner for " + deed.name + " ($" + auctionBid + "): Scan Bank card." }); } },
-        { label: "Cancel", cls: "secondary", onClick: function() { clearPending(); closeModal(); } }
-      ]);
-    }
-
-    function handleBankCard(pIdx) {
-      var player = state.players[pIdx];
-      if (!pending) {
-        showModal(
-          player.name,
-          "Balance: $" + player.balance + (player.inJail ? " • In Jail" : ""),
-          "Choose a bank action:",
-          [
-            {
-              label: "+$200 GO", cls: "ok",
-              onClick: function() {
-                pushUndo(player.name + " GO +$200");
-                player.balance += 200; playCue("token", pIdx); setTimeout(function() { playCue("goBonus"); }, 220);
-                logMsg(player.name + " collected $200 (GO)."); closeModal(); render();
-              }
-            },
-            {
-              label: "-$100 Jail", cls: "warn",
-              onClick: function() {
-                var pre = cloneObj(state);
-                pushUndo(player.name + " Jail -$100");
-                player.balance -= 100; player.inJail = false; playCue("rent");
-                logMsg(player.name + " paid $100 Jail fee."); closeModal(); render();
-                maybeTriggerDebt(pIdx, null, 100, pre, player.name + " Jail fee");
-              }
-            },
-            {
-              label: "-$100 Location", cls: "secondary",
-              onClick: function() {
-                var pre = cloneObj(state);
-                pushUndo(player.name + " Location -$100");
-                player.balance -= 100; playCue("rent");
-                logMsg(player.name + " paid $100 Location fee."); closeModal(); render();
-                if (!maybeTriggerDebt(pIdx, null, 100, pre, player.name + " Location fee")) {
-                  setPending({ kind: "location_move", playerIdx: pIdx, prompt: "Location move: Scan target Title Deed card." });
-                }
-              }
-            },
-            { label: "Close", cls: "secondary", onClick: closeModal }
-          ]
-        );
-        return;
-      }
-
-      if (pending.kind === "pair_200") {
-        if (pending.firstPlayer === null) {
-          pending.firstPlayer = pIdx;
-          setPending({ kind: "pair_200", ev: pending.ev, firstPlayer: pIdx, prompt: pending.ev.title + ": Scan second player's Bank card." });
-          return;
+          id: 'log-' + Date.now(),
+          type: 'reset',
+          cardCode: 'SYS-RESET',
+          title: 'New Game Started',
+          detail: 'All balances and deeds reset to starting state',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          undone: false,
+          deltas: []
         }
-        if (pending.firstPlayer !== pIdx) {
-          pushUndo("Event: " + pending.ev.title);
-          state.players[pending.firstPlayer].balance += 200; player.balance += 200;
-          playRepeat("goBonus", 2);
-          logMsg(pending.ev.title + ": " + state.players[pending.firstPlayer].name + " and " + player.name + " each collected $200.");
-          clearPending(); render();
-        }
-        return;
-      }
-
-      if (pending.kind === "highway_tax") {
-        var preTax = cloneObj(state), owed = countOwnedBy(pIdx) * 50;
-        pushUndo("Highway Tax: " + player.name + " -$" + owed);
-        player.balance -= owed; playCue("rent");
-        logMsg("Highway Tax: " + player.name + " paid $" + owed + ".");
-        clearPending(); render();
-        maybeTriggerDebt(pIdx, null, owed, preTax, "Highway Tax");
-        return;
-      }
-
-      if (pending.kind === "jail_player") {
-        pushUndo("Pick Your Own (Jail " + player.name + ")");
-        player.inJail = true; playCue("rent");
-        logMsg("Pick Your Own: " + player.name + " sent to Jail.");
-        clearPending(); render(); return;
-      }
-
-      if (pending.kind === "buy" || pending.kind === "auction_sell") {
-        var deed = pending.deed, price = pending.kind === "buy" ? deed.price : pending.price;
-        if (player.balance < price) { clearPending(); return; }
-        pushUndo(player.name + " bought " + deed.name);
-        player.balance -= price; state.owners[deed.id] = pIdx; state.levels[deed.id] = 1;
-        playCue("buy"); applyColorSetBonusIfCompleted(deed.color);
-        logMsg(player.name + " bought " + deed.name + " for $" + price + ".");
-        clearPending(); render();
-        showModal("Property Purchased!", player.name + " has bought " + deed.name + ".", "Level " + (state.levels[deed.id] || 1) + " ($" + deed.rents[(state.levels[deed.id] || 1) - 1] + ")", [{ label: "Done", cls: "ok", onClick: closeModal }]);
-        return;
-      }
-
-      if (pending.kind === "owned_deed") {
-        var od = pending.deed, ownerIdx = state.owners[od.id], curLvl = state.levels[od.id] || 1;
-        if (pIdx === ownerIdx) {
-          pushUndo("Level up " + od.name);
-          var nextLvl = Math.min(5, curLvl + 1); state.levels[od.id] = nextLvl;
-          playCue("levelUp"); logMsg(player.name + " leveled up " + od.name + " to Level " + nextLvl + ".");
-          clearPending(); render();
-          showModal("Level Up!", player.name + " upgraded " + od.name + ".", "Level " + nextLvl + " ($" + od.rents[nextLvl - 1] + ")", [{ label: "Done", cls: "ok", onClick: closeModal }]);
-        } else {
-          var preRent = cloneObj(state);
-          var rent = state.marathonLeft > 0 ? od.rents[0] : od.rents[curLvl - 1];
-          pushUndo(player.name + " rent $" + rent + " on " + od.name);
-          if (state.marathonLeft > 0) state.marathonLeft--;
-          player.balance -= rent; state.players[ownerIdx].balance += rent;
-          var bumped = Math.min(5, curLvl + 1); state.levels[od.id] = bumped;
-          playCue("rent"); setTimeout(function() { playCue("levelUp"); }, 240);
-          logMsg(player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + " for " + od.name + " (now Level " + bumped + ").");
-          clearPending(); closeModal(); render();
-          if (!maybeTriggerDebt(pIdx, ownerIdx, rent, preRent, "Rent on " + od.name)) {
-            showModal("Rent Paid", player.name + " paid $" + rent + " to " + state.players[ownerIdx].name + ".", od.name + " is now Level " + bumped + ".", [{ label: "Done", cls: "ok", onClick: closeModal }]);
-          }
-        }
-      }
+      ];
+      playTone(440, 0.16, 'triangle');
+      showToast('🔄', 'New game initialized');
+      renderAll();
     }
 
-    function loadCameras(selectedId) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      navigator.mediaDevices.enumerateDevices().then(function(devices) {
-        var sel = document.getElementById("cameraSelect"), current = selectedId || sel.value, cams = [];
-        for (var i = 0; i < devices.length; i++) if (devices[i].kind === "videoinput") cams.push(devices[i]);
-        sel.innerHTML = "";
-        for (var j = 0; j < cams.length; j++) sel.add(new Option(cams[j].label || ("Camera " + (j + 1)), cams[j].deviceId));
-        if (current) sel.value = current;
-      });
-    }
-    function startCamera(deviceIdOverride) {
-      stopCamera();
-      var chosenId = deviceIdOverride || document.getElementById("cameraSelect").value;
-      var constraints = chosenId ? { deviceId: { exact: chosenId } } : { facingMode: "user" };
-      navigator.mediaDevices.getUserMedia({ video: constraints, audio: false }).then(function(s) {
-        stream = s; document.getElementById("video").srcObject = stream;
-        document.getElementById("camStatus").textContent = "Camera on";
-        setDebug("DEBUG • Scanning live..."); loadCameras(chosenId); startQrLoop();
-      });
-    }
-    function switchCamera() { var id = document.getElementById("cameraSelect").value; if (id) startCamera(id); }
-    function stopCamera() {
-      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-      if (stream) { var t = stream.getTracks(); for (var i = 0; i < t.length; i++) t[i].stop(); stream = null; }
-      document.getElementById("camStatus").textContent = "Camera off";
-    }
-    function drawLine(ctx, a, b, color) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineWidth = 4; ctx.strokeStyle = color; ctx.stroke(); }
-    function startQrLoop() {
-      var video = document.getElementById("video"), scanCanvas = document.getElementById("scanCanvas"), sctx = scanCanvas.getContext("2d");
-      var overlay = document.getElementById("overlayCanvas"), octx = overlay.getContext("2d");
-      scanTimer = setInterval(function() {
-        if (video.readyState < 2 || !window.jsQR) return;
-        var w = video.videoWidth || 320, h = video.videoHeight || 240;
-        if (scanCanvas.width !== w || scanCanvas.height !== h) { scanCanvas.width = overlay.width = w; scanCanvas.height = overlay.height = h; }
-        sctx.drawImage(video, 0, 0, w, h);
-        var code = window.jsQR(sctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
-        octx.clearRect(0, 0, w, h);
-        if (code) {
-          var loc = code.location;
-          drawLine(octx, loc.topLeftCorner, loc.topRightCorner, "#22c55e"); drawLine(octx, loc.topRightCorner, loc.bottomRightCorner, "#22c55e");
-          drawLine(octx, loc.bottomRightCorner, loc.bottomLeftCorner, "#22c55e"); drawLine(octx, loc.bottomLeftCorner, loc.topLeftCorner, "#22c55e");
-          var now = Date.now();
-          if (code.data !== lastRawCode || now - lastScanTime > 2500) { lastRawCode = code.data; lastScanTime = now; handleDecodedCard(code.data); }
-        }
-      }, 220);
-    }
-    function syncManualOptions() {
-      if (!state) return;
-      var type = document.getElementById("manualType").value, sel = document.getElementById("manualTarget"); sel.innerHTML = "";
-      if (type === "bank") for (var i = 0; i < state.players.length; i++) sel.add(new Option(state.players[i].name, "BANK:" + (i + 1)));
-      else if (type === "deed") for (var j = 0; j < DEEDS.length; j++) sel.add(new Option(DEEDS[j].name, "DEED:" + DEEDS[j].id));
-      else for (var k = 0; k < EVENTS.length; k++) sel.add(new Option(EVENTS[k].title, "EVENT:" + EVENTS[k].id));
-    }
-    function triggerManualScan() { var v = document.getElementById("manualTarget").value; if (v) handleDecodedCard(v); }
-    function renderDeedCard(d) {
-      var owner = state.owners[d.id], sub;
-      if (owner === undefined) sub = "Unowned • $" + d.price + " (Side " + d.side + " • L1: $" + d.rents[0] + ")";
-      else { var lvl = state.levels[d.id] || 1; sub = state.players[owner].name + " • Side " + d.side + " • Level " + lvl + " ($" + d.rents[lvl - 1] + ")"; }
-      return '<div class="deed-card" style="border-left-color:' + d.hex + ';"><div class="deed-title">' + d.name + '</div><div class="deed-sub">' + sub + '</div></div>';
-    }
-    function render() {
-      if (!state) return;
-      document.getElementById("marathonBadge").textContent = state.marathonLeft > 0 ? "• On the Run (" + state.marathonLeft + " left)" : "• Digital Bank Unit";
-      var balEl = document.getElementById("playerBalances"), bHtml = "";
-      for (var i = 0; i < state.players.length; i++) {
-        var p = state.players[i];
-        bHtml += '<div class="p-bal-card' + (p.bankrupt ? ' bankrupt' : '') + '"><div><strong>' + p.name + '</strong>' + (p.inJail ? ' <span class="muted">• Jail</span>' : '') + (p.bankrupt ? ' <span style="color:#ef4444; font-weight:700;">• BANKRUPT</span>' : '') + '</div><div class="p-bal-num">$' + p.balance + '</div></div>';
-      }
-      balEl.innerHTML = bHtml;
-      var cont = document.getElementById("deedsContainer"), html = "";
-      for (var pIdx = 0; pIdx < state.players.length; pIdx++) {
-        var ownedHtml = "";
-        for (var j = 0; j < DEEDS.length; j++) if (state.owners[DEEDS[j].id] === pIdx) ownedHtml += renderDeedCard(DEEDS[j]);
-        html += '<div class="deed-section"><div class="deed-section-title">' + state.players[pIdx].name + ' Properties</div><div class="deeds-grid">' + (ownedHtml || '<div class="muted">No properties owned yet.</div>') + '</div></div>';
-      }
-      var unownedHtml = "";
-      for (var k = 0; k < DEEDS.length; k++) if (state.owners[DEEDS[k].id] === undefined) unownedHtml += renderDeedCard(DEEDS[k]);
-      html += '<div class="deed-section"><div class="deed-section-title" style="color:#94a3b8;">Unowned Properties</div><div class="deeds-grid">' + (unownedHtml || '<div class="muted">All properties are owned.</div>') + '</div></div>';
-      cont.innerHTML = html;
-      document.getElementById("log").innerHTML = state.logs.join("<br/>");
-      syncManualOptions();
-    }
-    loadCameras();
-    playCue("startup");
+    // Boot
+    renderAll();
   </script>
 </body>
 </html>
